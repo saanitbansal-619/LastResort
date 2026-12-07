@@ -1,0 +1,17 @@
+{% from "partials/macros.html" import icon %}
+<aside id="staff-nav">
+  <div class="staff-logo">
+    <b>LAST RESORT</b>
+    <span>HOTELS</span>
+    <small>Staff Portal</small>
+  </div>
+  <nav>
+    <a href="{{ url_for('staff_overview') }}" {% if page == 'overview' %}class="active" aria-current="page"{% endif %}><span>01</span>Overview</a>
+    <a href="{{ url_for('staff_inventory') }}" {% if page == 'inventory' %}class="active" aria-current="page"{% endif %}><span>02</span>Rooms &amp; Facilities</a>
+    <a href="{{ url_for('staff_guests') }}" {% if page == 'guests' %}class="active" aria-current="page"{% endif %}><span>03</span>Guests &amp; Reservations</a>
+    <a href="{{ url_for('staff_events') }}" {% if page == 'events' %}class="active" aria-current="page"{% endif %}><span>04</span>Events &amp; Meetings</a>
+    <a href="{{ url_for('staff_billing') }}" {% if page == 'billing' %}class="active" aria-current="page"{% endif %}><span>05</span>Billing &amp; Services</a>
+    <a href="{{ url_for('staff_reports') }}" {% if page == 'reports' %}class="active" aria-current="page"{% endif %}><span>06</span>Reports &amp; Analytics</a>
+  </nav>
+  <a class="back-site" href="{{ url_for('home') }}">{{ icon("arrow") }} Back to website</a>
+</aside>

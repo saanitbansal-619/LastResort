@@ -1,0 +1,84 @@
+{% extends "staff_base.html" %}
+{% block staff_content %}
+<div class="staff-content">
+  <div class="staff-heading">
+    <div>
+      <span>Operations</span>
+      <h1>Reports &amp; Analytics</h1>
+      <p>Fifteen supplied queries from queries_v3.sql. Each statement is run as written, including its reporting period.</p>
+    </div>
+  </div>
+  <form class="report-select" method="get" action="{{ url_for('staff_reports') }}">
+    <label>
+      Selected report
+      <select name="report" data-autosubmit>
+        {% for item in reports %}
+        <option value="{{ loop.index0 }}" {% if loop.index0 == selected %}selected{% endif %}>{{ item.number }}. {{ item.title }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <span>Report {{ selected + 1 }} of {{ reports|length }}</span>
+    <noscript><button type="submit">Show report</button></noscript>
+  </form>
+  <div class="reports-layout">
+    <aside>
+      {% for item in reports %}
+      <a href="{{ url_for('staff_reports', report=loop.index0) }}" class="{{ 'active' if loop.index0 == selected else '' }}">
+        <span>{{ "%02d"|format(item.number) }}</span>
+        {{ item.title }}
+      </a>
+      {% endfor %}
+    </aside>
+    <section class="panel report-panel">
+      <div class="panel-head">
+        <div>
+          <span>SQL report {{ result.number }}</span>
+          <h2>{{ result.title }}</h2>
+        </div>
+        <a href="{{ url_for('export_report', report=selected) }}">Export view</a>
+      </div>
+      <p class="report-question">{{ result.question }}</p>
+      <p class="data-note">Reporting period: {{ result.period }}.</p>
+      {% if result.chart %}
+      <div class="bar-chart">
+        {% for bar in result.chart.bars %}
+        <div>
+          <span>{{ bar.label }}</span>
+          <i><b style="width: {{ bar.width }}%"></b></i>
+          <strong>{{ bar.display }}</strong>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="data-note">Bar lengths compare {{ result.chart.caption }} within this result.</p>
+      {% endif %}
+      {% if result.rows %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              {% for header in result.headers %}
+              <th>{{ header }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in result.rows %}
+            <tr>
+              {% for cell in row %}
+              <td>{{ cell }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="report-placeholder">
+        <b>No rows</b>
+        <p>This query ran and returned an empty result.</p>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

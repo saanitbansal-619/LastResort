@@ -1,0 +1,32 @@
+{% from "partials/macros.html" import action %}
+<footer>
+  <div class="footer-top">
+    <div>
+      <div class="footer-brand">LAST RESORT <i>HOTELS</i></div>
+      <p>Two extraordinary destinations.<br>One timeless approach to hospitality.</p>
+    </div>
+    <div>
+      <small>Explore</small>
+      <a href="{{ url_for('destinations') }}">Destinations</a>
+      <a href="{{ url_for('rooms') }}">Rooms &amp; Suites</a>
+      <a href="{{ url_for('experiences') }}">Experiences</a>
+      <a href="{{ url_for('events') }}">Weddings &amp; Events</a>
+      <a href="{{ url_for('contact') }}">Contact</a>
+    </div>
+    <div>
+      <small>Destinations</small>
+      <a href="{{ url_for('destinations') }}">Lake Tahoe</a>
+      <a href="{{ url_for('destinations') }}">Sedona</a>
+      <a href="{{ url_for('staff_overview') }}">Staff Portal</a>
+    </div>
+    <div>
+      <small>Begin a journey</small>
+      <p>Let remarkable landscapes and considered hospitality shape your next escape.</p>
+      {{ action("Plan your stay", url_for("reserve"), "light") }}
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>LAST RESORT HOTELS</span>
+    <span>University prototype · No live reservations</span>
+  </div>
+</footer>

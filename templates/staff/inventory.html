@@ -1,0 +1,121 @@
+{% extends "staff_base.html" %}
+{% from "partials/macros.html" import badge, option %}
+{% block staff_content %}
+<div class="staff-content">
+  <div class="staff-heading">
+    <div>
+      <span>Operations</span>
+      <h1>Rooms &amp; Facilities</h1>
+      <p>{{ counts.sleeping }} sleeping rooms, {{ counts.suites }} suites, and {{ counts.facilities }} event spaces across both properties.</p>
+    </div>
+  </div>
+  <div class="tabs">
+    <a href="{{ url_for('staff_inventory', tab='rooms', property=filters.property, kind=filters.kind, status=filters.status) }}" class="{{ 'active' if tab == 'rooms' else '' }}">Room Inventory</a>
+    <a href="{{ url_for('staff_inventory', tab='facilities', property=filters.property, kind=filters.kind, status=filters.status) }}" class="{{ 'active' if tab == 'facilities' else '' }}">Facility Inventory</a>
+  </div>
+  <form class="staff-filters" method="get" action="{{ url_for('staff_inventory') }}">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <label>
+      Property
+      <select name="property" data-autosubmit>
+        {{ option("All", filters.property) }}
+        {{ option("Lake Tahoe", filters.property) }}
+        {{ option("Sedona", filters.property) }}
+      </select>
+    </label>
+    <label>
+      Type
+      <select name="kind" data-autosubmit>
+        {{ option("All types", filters.kind) }}
+        {{ option("Classic King", filters.kind) }}
+        {{ option("Double Queen", filters.kind) }}
+        {{ option("Luxury Suite", filters.kind) }}
+        {{ option("Meeting Room", filters.kind) }}
+        {{ option("Ballroom", filters.kind) }}
+        {{ option("Pool Patio", filters.kind) }}
+        {{ option("Courtyard", filters.kind) }}
+      </select>
+    </label>
+    <label>
+      Status
+      <select name="status" data-autosubmit>
+        {{ option("All statuses", filters.status) }}
+        {{ option("Available", filters.status) }}
+        {{ option("Under Repair", filters.status) }}
+        {{ option("Renovation", filters.status) }}
+      </select>
+    </label>
+    <noscript><button type="submit">Apply filters</button></noscript>
+  </form>
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <span>Database inventory</span>
+        <h2>{% if tab == 'rooms' %}Sleeping Rooms &amp; Suites{% else %}Event &amp; Meeting Facilities{% endif %}</h2>
+      </div>
+      <small>{% if filtered %}{% if tab == 'rooms' %}{{ rooms|length }}{% else %}{{ facilities|length }}{% endif %} of {{ total }} records{% else %}{{ total }} records{% endif %}</small>
+    </div>
+    {% if tab == 'rooms' %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Room</th>
+            <th>Property</th>
+            <th>Building</th>
+            <th>Wing</th>
+            <th>Room Type</th>
+            <th>Sleeps</th>
+            <th>Base Rate</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for room in rooms %}
+          <tr>
+            <td>{{ room.number }}</td>
+            <td>{{ room.property }}</td>
+            <td>{{ room.building }}</td>
+            <td>{{ room.wing }}</td>
+            <td>{{ room.type }}</td>
+            <td>{{ room.capacity }}</td>
+            <td>${{ room.rate }}</td>
+            <td>{{ badge(room.status) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if not rooms %}<p class="panel-note">No records match these filters.</p>{% endif %}
+    {% else %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Facility</th>
+            <th>Property</th>
+            <th>Type</th>
+            <th>Capacity</th>
+            <th>Base Rate</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for facility in facilities %}
+          <tr>
+            <td>{{ facility.name }}</td>
+            <td>{{ facility.property }}</td>
+            <td>{{ facility.type }}</td>
+            <td>{{ facility.capacity }}</td>
+            <td>${{ facility.rate }}</td>
+            <td>{{ badge(facility.status) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if not facilities %}<p class="panel-note">No records match these filters.</p>{% endif %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

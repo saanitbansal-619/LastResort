@@ -1,0 +1,236 @@
+{% extends "staff_base.html" %}
+{% from "partials/macros.html" import icon, badge, option %}
+{% block staff_content %}
+<div class="staff-content">
+  <div class="staff-heading">
+    <div>
+      <span>Operations</span>
+      <h1>Billing &amp; Services</h1>
+      <p>Charges, allocations, invoice totals, and payments are kept separate. Nothing on this page collects a payment.</p>
+    </div>
+  </div>
+  <div class="tabs">
+    <a href="{{ url_for('staff_billing', tab='invoices') }}" class="{{ 'active' if tab == 'invoices' else '' }}">Invoices</a>
+    <a href="{{ url_for('staff_billing', tab='payments') }}" class="{{ 'active' if tab == 'payments' else '' }}">Payments</a>
+    <a href="{{ url_for('staff_billing', tab='charges') }}" class="{{ 'active' if tab == 'charges' else '' }}">Charges</a>
+    <a href="{{ url_for('staff_billing', tab='services') }}" class="{{ 'active' if tab == 'services' else '' }}">Services</a>
+  </div>
+  {% if tab != 'services' %}
+  <form class="staff-filters" method="get" action="{{ url_for('staff_billing') }}">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <label class="search-field">
+      {{ icon("search") }}
+      <input name="q" value="{{ query }}" placeholder="Search records..." data-live-search>
+    </label>
+    {% if tab == 'invoices' %}
+    <label>
+      Status
+      <select name="status" data-autosubmit>
+        {{ option("All statuses", status) }}
+        {{ option("Issued", status) }}
+        {{ option("Paid", status) }}
+      </select>
+    </label>
+    {% elif tab == 'charges' %}
+    <label>
+      Category
+      <select name="category" data-autosubmit>
+        {{ option("All categories", category) }}
+        {% for name in categories %}
+        {{ option(name, category) }}
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <button class="visually-hidden" type="submit">Search</button>
+  </form>
+  {% endif %}
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <span>{{ tab }}</span>
+        <h2>{{ tab|capitalize }} Register</h2>
+      </div>
+      <small>
+        {% if tab == 'invoices' %}{{ invoices|length }} invoices · {{ issued_count }} issued · {{ paid_count }} paid
+        {% elif tab == 'payments' %}{{ payments|length }} payments
+        {% elif tab == 'charges' %}{{ charges|length }} recorded charges
+        {% else %}{{ services|length }} services{% endif %}
+      </small>
+    </div>
+    <div class="table-wrap">
+      <table>
+        {% if tab == 'invoices' %}
+        <thead>
+          <tr>
+            <th>Invoice ID</th>
+            <th>Billing party</th>
+            <th>Account</th>
+            <th>Type</th>
+            <th>Issue date</th>
+            <th>Due date</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for invoice in invoices %}
+          <tr class="clickable" tabindex="0" data-href="{{ url_for('staff_billing', tab='invoices', status=status, q=query, invoice=invoice.id) }}">
+            <td>{{ invoice.id }}</td>
+            <td>{{ invoice.party }}</td>
+            <td>{{ invoice.account }}</td>
+            <td>{{ invoice.account_type }}</td>
+            <td>{{ invoice.issued }}</td>
+            <td>{{ invoice.due }}</td>
+            <td>{{ badge(invoice.status) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% elif tab == 'payments' %}
+        <thead>
+          <tr>
+            <th>Payment ID</th>
+            <th>Date</th>
+            <th>Amount</th>
+            <th>Method</th>
+            <th>Kind</th>
+            <th>Invoice</th>
+            <th>Account</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in payments %}
+          <tr>
+            <td>{{ row.payment_id }}</td>
+            <td>{{ row.payment_date }}</td>
+            <td>{{ row.amount }}</td>
+            <td>{{ row.method }}</td>
+            <td>{{ row.kind }}</td>
+            <td>{{ row.invoice_id }}</td>
+            <td>{{ row.account }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% elif tab == 'charges' %}
+        <thead>
+          <tr>
+            <th>Charge</th>
+            <th>Service</th>
+            <th>Guest</th>
+            <th>Quantity</th>
+            <th>Unit price</th>
+            <th>Recorded amount</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in charges %}
+          <tr>
+            <td>{{ row.charge_id }}</td>
+            <td>{{ row.service }}</td>
+            <td>{{ row.guest }}</td>
+            <td>{{ row.quantity }}</td>
+            <td>{{ row.unit_price }}</td>
+            <td>{{ row.total }}</td>
+            <td>{{ row.status }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% else %}
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Category</th>
+            <th>Unit</th>
+            <th>Unit price</th>
+            <th>Tax</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in services %}
+          <tr>
+            <td>{{ row.name }}</td>
+            <td>{{ row.category }}</td>
+            <td>{{ row.unit }}</td>
+            <td>${{ row.price }}</td>
+            <td>{{ row.taxable }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% endif %}
+      </table>
+    </div>
+    {% if tab == 'invoices' and not invoices %}<p class="panel-note">No invoices match these filters.</p>{% endif %}
+    {% if tab == 'payments' and not payments %}<p class="panel-note">No payments match this search.</p>{% endif %}
+    {% if tab == 'charges' and not charges %}<p class="panel-note">No charges match these filters.</p>{% endif %}
+  </section>
+  {% if tab == 'invoices' %}
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <span>Supplied billing query</span>
+        <h2>Outstanding Balances</h2>
+      </div>
+      <a href="{{ url_for('staff_reports', report=8) }}">Open report</a>
+    </div>
+    <p class="panel-note">{{ outstanding.question }} {{ outstanding.rows|length }} accounts are listed. Period: {{ outstanding.period }}.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            {% for header in outstanding.headers %}
+            <th>{{ header }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in outstanding.rows %}
+          <tr>
+            {% for cell in row %}
+            <td>{{ cell }}</td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if not outstanding.rows %}<p class="panel-note">No outstanding balances.</p>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% if selected_invoice %}
+<div class="side-panel">
+  <a class="panel-close" href="{{ url_for('staff_billing', tab='invoices', status=status, q=query) }}" aria-label="Close invoice detail">{{ icon("close") }}</a>
+  <span>Invoice detail</span>
+  <h2>{{ selected_invoice.id }}</h2>
+  {{ badge(selected_invoice.status) }}
+  <dl>
+    <dt>Billing party</dt>
+    <dd>{{ selected_invoice.party }}</dd>
+    <dt>Account</dt>
+    <dd>{{ selected_invoice.account }} · {{ selected_invoice.account_type }}</dd>
+    <dt>Billing contact</dt>
+    <dd>{{ selected_invoice.contact }}</dd>
+    <dt>Issue date</dt>
+    <dd>{{ selected_invoice.issued }}</dd>
+    <dt>Due date</dt>
+    <dd>{{ selected_invoice.due }}</dd>
+    <dt>Service period</dt>
+    <dd>{{ selected_invoice.period_start }} to {{ selected_invoice.period_end }}</dd>
+    <dt>Allocated total with tax</dt>
+    <dd>{{ selected_invoice.billed }}</dd>
+    <dt>Payments linked to this invoice</dt>
+    <dd>{{ selected_invoice.paid }}</dd>
+    <dt>Remaining balance</dt>
+    <dd>{{ selected_invoice.balance }}</dd>
+  </dl>
+  {% if selected_invoice.lines %}
+  <p>Each line is one allocation, not a second copy of the charge.</p>
+  {% for line in selected_invoice.lines %}
+  <p>{{ line.service }} · qty {{ line.quantity }} · split {{ line.split }} · {{ line.with_tax_label }} with tax</p>
+  {% endfor %}
+  {% else %}
+  <p>No charge allocations are linked to this invoice.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

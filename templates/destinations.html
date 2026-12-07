@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import action %}
+{% block content %}
+<section class="hero hero-inner" style="background-image: linear-gradient(180deg,rgba(20,25,19,.2),rgba(20,25,19,.62)),url('{{ media(photos.sedona_alt) }}');">
+  <div class="hero-content">
+    <div class="eyebrow light">Two remarkable places</div>
+    <h1>Discover Your <i>Somewhere.</i></h1>
+    <p>From alpine water to desert stone, find the landscape that calls to you.</p>
+  </div>
+</section>
+
+<section class="property-nav">
+  <span>Explore by destination</span>
+  <a href="#tahoe">Lake Tahoe</a>
+  <a href="#sedona">Sedona</a>
+</section>
+
+<section id="tahoe" class="property-story section">
+  <div class="story-image">
+    <img src="{{ media(photos.tahoe) }}" alt="Lake Tahoe lakeside retreat">
+    <div class="image-index">01</div>
+  </div>
+  <div class="story-copy">
+    <div class="section-title">
+      <div class="eyebrow">California</div>
+      <h2>Last Resort<br><i>Lake Tahoe</i></h2>
+    </div>
+    <p>A composed lakeside sanctuary where the Main Lodge and Lakeside Pavilion open onto mountain horizons. Retreat to mountain-inspired rooms and suites, gather in gracious ballrooms and meeting spaces, or spend unhurried afternoons by the pool patio.</p>
+    <ul>
+      <li>Main Lodge · North, South &amp; East Wings</li>
+      <li>Lakeside Pavilion</li>
+      <li>Rooms, suites &amp; gathering spaces</li>
+    </ul>
+    {{ action("Explore Lake Tahoe rooms", url_for("rooms", property="Lake Tahoe")) }}
+  </div>
+</section>
+
+<section id="sedona" class="property-story reverse section">
+  <div class="story-image">
+    <img src="{{ media(photos.sedona) }}" alt="Sedona red rock landscape">
+    <div class="image-index">02</div>
+  </div>
+  <div class="story-copy">
+    <div class="section-title">
+      <div class="eyebrow">Arizona</div>
+      <h2>Last Resort<br><i>Sedona</i></h2>
+    </div>
+    <p>Desert architecture, intimate luxury, and the elemental beauty of red rock. Canyon House and Mesa Lodge frame a slower rhythm of restorative stays, focused retreats, and memorable gatherings under a vast sky.</p>
+    <ul>
+      <li>Canyon House · West Wing</li>
+      <li>Mesa Lodge · Courtyard Wing</li>
+      <li>Suites, meeting spaces &amp; courtyard</li>
+    </ul>
+    {{ action("Explore Sedona rooms", url_for("rooms", property="Sedona")) }}
+  </div>
+</section>
+{% endblock %}

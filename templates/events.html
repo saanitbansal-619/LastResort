@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import submit %}
+{% block content %}
+<section class="hero hero-inner" style="background-image: linear-gradient(180deg,rgba(20,25,19,.2),rgba(20,25,19,.62)),url('{{ media(photos.events) }}');">
+  <div class="hero-content">
+    <div class="eyebrow light">Weddings &amp; events</div>
+    <h1>Make Every Moment<br><i>Unforgettable.</i></h1>
+    <p>From intimate gatherings to landmark celebrations, discover a setting worthy of the occasion.</p>
+  </div>
+</section>
+
+<section class="event-types section">
+  <div class="section-title center">
+    <div class="eyebrow">Gather beautifully</div>
+    <h2>Every Occasion,<br><i>Considered.</i></h2>
+  </div>
+  <div class="type-row">
+    {% for name in ["Weddings", "Conferences", "Corporate Meetings", "Private Celebrations"] %}
+    <div>
+      <span>0{{ loop.index }}</span>
+      <h3>{{ name }}</h3>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="venues section">
+  <div class="section-title">
+    <div class="eyebrow">Our venues</div>
+    <h2>Spaces With a<br><i>Sense of Place.</i></h2>
+    <p>Capacities and base rates reflect facility records, not complete event package quotations.</p>
+  </div>
+  <div class="venue-table">
+    {% for facility in facilities %}
+    <div>
+      <span>{{ facility.property }}</span>
+      <h3>{{ facility.name }}</h3>
+      <p>{{ facility.type }} · Up to {{ facility.capacity }} guests</p>
+      <b>Recorded base rate ${{ facility.rate|money }}</b>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="event-inquiry section">
+  <div>
+    <div class="section-title">
+      <div class="eyebrow">Begin planning</div>
+      <h2>A Remarkable Day<br>Starts With a <i>Conversation.</i></h2>
+    </div>
+    <p>This is a read-only demonstration. Submitting the form does not transmit or store an inquiry.</p>
+  </div>
+  {% if sent %}
+  {% with title="No inquiry was saved.", message="This read-only demonstration did not transmit or store your information." %}
+  {% include "partials/confirmation.html" %}
+  {% endwith %}
+  {% else %}
+  <form class="form-grid" method="post" action="{{ url_for('events') }}">
+    <label class="field">
+      <span>Event type</span>
+      <select name="event_type">
+        <option>Wedding</option>
+        <option>Conference</option>
+        <option>Corporate Meeting</option>
+        <option>Private Celebration</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Preferred property</span>
+      <select name="property">
+        <option>Lake Tahoe</option>
+        <option>Sedona</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Preferred date</span>
+      <input type="date" name="event_date">
+    </label>
+    <label class="field">
+      <span>Estimated guests</span>
+      <input type="number" name="guest_count" min="1">
+    </label>
+    <label class="field">
+      <span>Contact name</span>
+      <input name="contact_name" required>
+    </label>
+    <label class="field">
+      <span>Email</span>
+      <input type="email" name="email" required>
+    </label>
+    <label class="field">
+      <span>Additional details</span>
+      <textarea name="details" rows="4"></textarea>
+    </label>
+    {{ submit("Plan your event") }}
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

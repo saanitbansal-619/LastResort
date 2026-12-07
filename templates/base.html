@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explore luxury stays, destinations, and events, or use the staff portal to manage hotel operations, reservations, facilities, billing, and reports.">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Last Resort Hotels{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  {#
+    Sample records are passed in from app.py. They are not loaded from a database.
+    Reservation, payment, and inquiry forms are not saved.
+  #}
+  {% block body %}
+  {% include "partials/header.html" %}
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  {% include "partials/footer.html" %}
+  {% endblock %}
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

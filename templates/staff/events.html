@@ -1,0 +1,241 @@
+{% extends "staff_base.html" %}
+{% from "partials/macros.html" import icon, badge %}
+{% block staff_content %}
+<div class="staff-content">
+  <div class="staff-heading">
+    <div>
+      <span>Operations</span>
+      <h1>Events &amp; Meetings</h1>
+      <p>Estimated attendance is a forecast. Recorded attendance is counted from attendance rows and is not multiplied by room bookings.</p>
+    </div>
+  </div>
+  <div class="tabs">
+    <a href="{{ url_for('staff_events', tab='overview', event=selected) }}" class="{{ 'active' if tab == 'overview' else '' }}">Events Overview</a>
+    <a href="{{ url_for('staff_events', tab='schedule', event=selected) }}" class="{{ 'active' if tab == 'schedule' else '' }}">Facility Schedule</a>
+    <a href="{{ url_for('staff_events', tab='attendance', event=selected) }}" class="{{ 'active' if tab == 'attendance' else '' }}">Attendance</a>
+    <a href="{{ url_for('staff_events', tab='access', event=selected, view='cards') }}" class="{{ 'active' if tab == 'access' else '' }}">Access Management</a>
+  </div>
+
+  {% if tab == 'overview' %}
+  <div class="events-layout">
+    <section class="panel event-list">
+      <div class="panel-head">
+        <div>
+          <span>All events</span>
+          <h2>Event Calendar</h2>
+        </div>
+        <b>{{ events|length }} records</b>
+      </div>
+      {% for item in events %}
+      <a class="{{ 'active' if item.id == selected else '' }}" href="{{ url_for('staff_events', tab='overview', event=item.id) }}">
+        <div class="date-tile">
+          <b>{{ item.day }}</b>
+          <span>{{ item.month }}</span>
+        </div>
+        <div>
+          <h3>{{ item.name }}</h3>
+          <p>{{ item.type }} · {{ item.host }}</p>
+        </div>
+        {{ badge(item.status) }}
+        {{ icon("chevron") }}
+      </a>
+      {% endfor %}
+      {% if not events %}
+      <p class="panel-note">No events are recorded.</p>
+      {% endif %}
+    </section>
+    {% if event %}
+    <section class="panel event-detail">
+      <div class="panel-head">
+        <div>
+          <span>{{ event.type }}</span>
+          <h2>{{ event.name }}</h2>
+        </div>
+        {{ badge(event.status) }}
+      </div>
+      <div class="detail-grid">
+        <div>
+          <span>Host</span>
+          <b>{{ event.host }}</b>
+        </div>
+        <div>
+          <span>Date &amp; time</span>
+          <b>{{ event.date }}<br>{{ event.time }}</b>
+        </div>
+        <div>
+          <span>Estimated attendance</span>
+          <b>{{ event.attendance }}</b>
+        </div>
+        <div>
+          <span>Estimated hotel guests</span>
+          <b>{{ event.hotel_guests }}</b>
+        </div>
+      </div>
+      {% if event.bookings %}
+      {% for booking in event.bookings %}
+      <div class="venue-booking">
+        <span>Venue booking</span>
+        <h3>{{ booking.venue }}</h3>
+        <p>{{ booking.date }} · {{ booking.slot }} · capacity {{ booking.capacity }} · {{ badge(booking.status) }}</p>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="venue-booking">
+        <span>Venue booking</span>
+        <h3>No room booking recorded</h3>
+      </div>
+      {% endif %}
+      <div class="attendance-bars">
+        <span>Recorded attendance status breakdown</span>
+        <p>{{ event.registered + event.checked_in + event.cancelled }} attendance rows. This is separate from the estimate of {{ event.attendance }}.</p>
+        <div>
+          <i style="width: {{ event.registered_width }}%"></i>
+          <i style="width: {{ event.checked_width }}%"></i>
+          <i style="width: {{ event.cancelled_width }}%"></i>
+        </div>
+        <small>Registered {{ event.registered }} &nbsp;&nbsp; Checked in {{ event.checked_in }} &nbsp;&nbsp; Cancelled {{ event.cancelled }}</small>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+  {% elif tab == 'schedule' %}
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <span>MeetingTimeSlot</span>
+        <h2>Facility Schedule</h2>
+      </div>
+      <small>All recorded bookings</small>
+    </div>
+    <div class="schedule">
+      {% for column in schedule %}
+      <div>
+        <span>{{ column.time }}</span>
+        <b>{{ column.name }}</b>
+        {% for item in column.events %}
+        <a href="{{ url_for('staff_events', tab='overview', event=item.id) }}">
+          {{ item.name }}
+          <small>{{ item.date }} · {{ item.venue }} · {{ item.status }}</small>
+        </a>
+        {% endfor %}
+        {% if not column.events %}
+        <small>No bookings in this slot</small>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% elif tab == 'attendance' %}
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <span>EventAttendance</span>
+        <h2>Recorded Attendance</h2>
+      </div>
+      <small>All events, not only the four-week report</small>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>When</th>
+            <th>Estimated attendance</th>
+            <th>Registered</th>
+            <th>Checked in</th>
+            <th>Cancelled</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in events %}
+          <tr>
+            <td>{{ item.name }}</td>
+            <td>{{ item.date }}</td>
+            <td>{{ item.attendance }}</td>
+            <td>{{ item.registered }}</td>
+            <td>{{ item.checked_in }}</td>
+            <td>{{ item.cancelled }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if not events %}<p class="panel-note">No events are recorded.</p>{% endif %}
+  </section>
+  {% else %}
+  <div class="tabs">
+    <a href="{{ url_for('staff_events', tab='access', view='cards', q=query) }}" class="{{ 'active' if view == 'cards' else '' }}">Cards</a>
+    <a href="{{ url_for('staff_events', tab='access', view='logs', q=query) }}" class="{{ 'active' if view == 'logs' else '' }}">Entry and exit log</a>
+  </div>
+  <form class="staff-filters" method="get" action="{{ url_for('staff_events') }}">
+    <input type="hidden" name="tab" value="access">
+    <input type="hidden" name="view" value="{{ view }}">
+    <label class="search-field">
+      {{ icon("search") }}
+      <input name="q" value="{{ query }}" placeholder="Search guest, card, or room..." data-live-search>
+    </label>
+    <button class="visually-hidden" type="submit">Search</button>
+  </form>
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <span>Staff only · no sign-in on this demo</span>
+        <h2>{% if view == 'cards' %}Access Cards{% else %}Access Log{% endif %}</h2>
+      </div>
+      <small>{% if view == 'cards' %}{{ cards|length }}{% else %}{{ logs|length }}{% endif %} records</small>
+    </div>
+    <div class="table-wrap">
+      <table>
+        {% if view == 'cards' %}
+        <thead>
+          <tr>
+            <th>Card ID</th>
+            <th>Guest</th>
+            <th>Status</th>
+            <th>Issued</th>
+            <th>Expires</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in cards %}
+          <tr>
+            <td>{{ row.card_id }}</td>
+            <td>{{ row.guest }}</td>
+            <td>{{ badge(row.status) }}</td>
+            <td>{{ row.issued }}</td>
+            <td>{{ row.expires }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% else %}
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Guest</th>
+            <th>Card</th>
+            <th>Room</th>
+            <th>Direction</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in logs %}
+          <tr>
+            <td>{{ row.when }}</td>
+            <td>{{ row.guest }}</td>
+            <td>{{ row.card_id }}</td>
+            <td>{{ row.room }}</td>
+            <td>{{ row.direction }}</td>
+            <td>{{ row.result }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% endif %}
+      </table>
+    </div>
+    {% if view == 'cards' and not cards %}<p class="panel-note">No cards match this search.</p>{% endif %}
+    {% if view == 'logs' and not logs %}<p class="panel-note">No log rows match this search.</p>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

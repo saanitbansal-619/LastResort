@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, action %}
+{% block content %}
+<section class="hero hero-home" style="background-image: linear-gradient(180deg,rgba(20,25,19,.2),rgba(20,25,19,.62)),url('{{ media(photos.hero) }}');">
+  <div class="hero-content">
+    <h1>LAST RESORT HOTELS</h1>
+    <p>Discover extraordinary stays in Lake Tahoe and Sedona, where remarkable landscapes meet timeless hospitality.</p>
+    <div class="hero-buttons">
+      {{ action("Explore our destinations", url_for("destinations"), "light") }}
+      {{ action("Reserve your stay", url_for("reserve"), "line") }}
+    </div>
+  </div>
+  <div class="scroll-mark">
+    <span>Scroll to discover</span>
+    <i></i>
+  </div>
+</section>
+
+<section class="intro section">
+  <div class="intro-copy">
+    <div class="section-title">
+      <div class="eyebrow">The art of getting away</div>
+      <h2>Where Every Stay<br>Becomes a <i>Story.</i></h2>
+    </div>
+    <p>Last Resort Hotels is a boutique collection shaped by place. From the quiet edge of Lake Tahoe to the sculpted red rock of Sedona, our two destinations offer an invitation to slow down, settle in, and remember what matters.</p>
+    {{ action("Our philosophy", url_for("destinations")) }}
+  </div>
+  <div class="editorial-image">
+    <img src="{{ media(photos.tahoe) }}" alt="Lakeside architecture in a mountain landscape">
+    <span>Lake Tahoe · California</span>
+  </div>
+</section>
+
+<section class="destinations section">
+  <div class="section-title center">
+    <div class="eyebrow">Choose your landscape</div>
+    <h2>Two Destinations.<br><i>Infinite Possibilities.</i></h2>
+  </div>
+  <div class="destination-grid">
+    <article class="destination-card">
+      <img src="{{ media(photos.tahoe) }}" alt="Lake Tahoe landscape">
+      <div class="shade"></div>
+      <div class="destination-content">
+        <span>Last Resort</span>
+        <h3>Lake Tahoe</h3>
+        <p>A serene escape where mountain grandeur meets lakeside elegance.</p>
+        <a href="{{ url_for('destinations') }}">Discover Lake Tahoe{{ icon("arrow") }}</a>
+      </div>
+    </article>
+    <article class="destination-card">
+      <img src="{{ media(photos.sedona) }}" alt="Sedona landscape">
+      <div class="shade"></div>
+      <div class="destination-content">
+        <span>Last Resort</span>
+        <h3>Sedona</h3>
+        <p>An intimate retreat shaped by the beauty and stillness of the desert.</p>
+        <a href="{{ url_for('destinations') }}">Discover Sedona{{ icon("arrow") }}</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="rooms-preview section">
+  <div class="section-title">
+    <div class="eyebrow">Rooms &amp; suites</div>
+    <h2>Stay <i>Beautifully.</i></h2>
+    <p>Warm materials, composed interiors, and a deep sense of calm. Every room is designed as a private retreat.</p>
+  </div>
+  <div class="preview-grid">
+    {% for room in preview_rooms %}
+    <article class="room-preview">
+      <div class="image-wrap">
+        <img src="{{ media(room.image) }}" alt="{{ room.type }}">
+      </div>
+      <small>{{ room.property }}</small>
+      <h3>{{ room.type }}</h3>
+      <div class="room-meta">
+        <span>{{ room.beds }}</span>
+        <span>From ${{ room.rate }} / night</span>
+      </div>
+      <a href="{{ url_for('rooms') }}">View room {{ icon("arrow") }}</a>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="experiences-preview section">
+  <div class="section-title center">
+    <div class="eyebrow">More than a stay</div>
+    <h2>The Luxury of <i>Being Here.</i></h2>
+  </div>
+  <div class="experience-grid">
+    <a class="experience-tile" href="{{ url_for('experiences') }}">
+      <img src="{{ media(photos.dining) }}" alt="Dining">
+      <span>Dining{{ icon("arrow") }}</span>
+    </a>
+    <a class="experience-tile" href="{{ url_for('experiences') }}">
+      <img src="{{ media(photos.spa) }}" alt="Spa &amp; Wellness">
+      <span>Spa &amp; Wellness{{ icon("arrow") }}</span>
+    </a>
+    <a class="experience-tile" href="{{ url_for('events') }}">
+      <img src="{{ media(photos.events) }}" alt="Private Celebrations">
+      <span>Private Celebrations{{ icon("arrow") }}</span>
+    </a>
+  </div>
+</section>
+
+<section class="event-banner" style="background-image: linear-gradient(90deg,rgba(24,30,23,.72),rgba(24,30,23,.12)),url('{{ media(photos.events) }}');">
+  <div>
+    <div class="eyebrow light">Weddings &amp; gatherings</div>
+    <h2>Extraordinary Moments<br>Deserve <i>Extraordinary Places.</i></h2>
+    {{ action("Explore our venues", url_for("events"), "light") }}
+  </div>
+</section>
+{% endblock %}

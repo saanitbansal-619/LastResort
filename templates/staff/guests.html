@@ -1,0 +1,225 @@
+{% extends "staff_base.html" %}
+{% from "partials/macros.html" import icon, option, badge %}
+{% block staff_content %}
+<div class="staff-content">
+  <div class="staff-heading">
+    <div>
+      <span>Operations</span>
+      <h1>Guests &amp; Reservations</h1>
+      <p>Guest, reservation, and stay records are separate. A reservation may have no room assignment and no stay.</p>
+    </div>
+  </div>
+  <div class="tabs">
+    <a href="{{ url_for('staff_guests', tab='guests', q=query) }}" class="{{ 'active' if tab == 'guests' else '' }}">Guests</a>
+    <a href="{{ url_for('staff_guests', tab='reservations', q=query, reservation_type=reservation_type) }}" class="{{ 'active' if tab == 'reservations' else '' }}">Reservations</a>
+    <a href="{{ url_for('staff_guests', tab='stays', q=query) }}" class="{{ 'active' if tab == 'stays' else '' }}">Stays</a>
+    <a href="{{ url_for('staff_guests', tab='directory') }}" class="{{ 'active' if tab == 'directory' else '' }}">Directory</a>
+    <a href="{{ url_for('staff_guests', tab='messages') }}" class="{{ 'active' if tab == 'messages' else '' }}">Messages</a>
+  </div>
+  {% if tab in ['guests', 'reservations', 'stays'] %}
+  <form class="staff-filters" method="get" action="{{ url_for('staff_guests') }}">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <label class="search-field">
+      {{ icon("search") }}
+      <input name="q" value="{{ query }}" placeholder="Search guests or records..." data-live-search>
+    </label>
+    {% if tab == 'reservations' %}
+    <label>
+      Reservation type
+      <select name="reservation_type" data-autosubmit>
+        {{ option("All types", reservation_type) }}
+        {{ option("Sleeping", reservation_type) }}
+        {{ option("Meeting", reservation_type) }}
+        {{ option("Both", reservation_type) }}
+      </select>
+    </label>
+    {% endif %}
+    <button class="visually-hidden" type="submit">Search</button>
+  </form>
+  {% endif %}
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <span>Selected records</span>
+        <h2>{% if tab == 'guests' %}Guests{% elif tab == 'reservations' %}Reservations{% elif tab == 'stays' %}Stays{% elif tab == 'directory' %}Privacy directory{% else %}Pending messages{% endif %}</h2>
+      </div>
+      <small>
+        {% if tab == 'guests' %}{{ guest_rows|length }}{% elif tab == 'reservations' %}{{ reservations|length }}{% elif tab == 'stays' %}{{ stays|length }}{% elif tab == 'directory' %}{{ directory.rows|length }}{% else %}{{ messages.rows|length }}{% endif %}
+        visible records
+      </small>
+    </div>
+    {% if tab == 'directory' %}
+    <p class="panel-note">{{ directory.question }} Period: {{ directory.period }}. This list is not shown on the public website.</p>
+    {% elif tab == 'messages' %}
+    <p class="panel-note">{{ messages.question }} Period: {{ messages.period }}.</p>
+    {% elif tab == 'stays' %}
+    <p class="panel-note">Room numbers here are internal stay records. Guests without an explicit directory opt-in are treated as private.</p>
+    {% endif %}
+    <div class="table-wrap">
+      <table>
+        {% if tab == 'guests' %}
+        <thead>
+          <tr>
+            <th>Guest ID</th>
+            <th>Guest name</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Customer type</th>
+            <th>Organization</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in guest_rows %}
+          <tr class="clickable" tabindex="0" data-href="{{ url_for('staff_guests', tab='guests', q=query, guest=row.guest_id) }}">
+            <td>{{ row.guest_id }}</td>
+            <td>{{ row.name }}</td>
+            <td>{{ row.phone }}</td>
+            <td>{{ row.email }}</td>
+            <td>{{ row.customer_type }}</td>
+            <td>{{ row.organization }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% elif tab == 'reservations' %}
+        <thead>
+          <tr>
+            <th>Reservation ID</th>
+            <th>Customer</th>
+            <th>Type</th>
+            <th>Date made</th>
+            <th>Check-in</th>
+            <th>Check-out</th>
+            <th>Assigned room</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in reservations %}
+          <tr class="clickable" tabindex="0" data-href="{{ url_for('staff_guests', tab='reservations', q=query, reservation_type=reservation_type, reservation=row.id) }}">
+            <td>{{ row.id }}</td>
+            <td>{{ row.customer }}</td>
+            <td>{{ row.type }}</td>
+            <td>{{ row.date_made }}</td>
+            <td>{{ row.check_in }}</td>
+            <td>{{ row.check_out }}</td>
+            <td>{{ row.room }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% elif tab == 'stays' %}
+        <thead>
+          <tr>
+            <th>Stay ID</th>
+            <th>Guest</th>
+            <th>Room</th>
+            <th>Check-in</th>
+            <th>Check-out</th>
+            <th>Duration</th>
+            <th>Whereabouts</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in stays %}
+          <tr class="clickable" tabindex="0" data-href="{{ url_for('staff_guests', tab='guests', guest=row.guest_id) }}">
+            <td>{{ row.stay_id }}</td>
+            <td>{{ row.guest }}</td>
+            <td>{{ row.room }}</td>
+            <td>{{ row.check_in }}</td>
+            <td>{{ row.check_out }}</td>
+            <td>{{ row.duration }}</td>
+            <td>{{ row.privacy }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% else %}
+        {% set sheet = directory if tab == 'directory' else messages %}
+        <thead>
+          <tr>
+            {% for header in sheet.headers %}
+            <th>{{ header }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in sheet.rows %}
+          <tr>
+            {% for cell in row %}
+            <td>{{ cell }}</td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% endif %}
+      </table>
+    </div>
+    {% if tab == 'guests' and not guest_rows %}
+    <p class="panel-note">No records match these filters.</p>
+    {% elif tab == 'reservations' and not reservations %}
+    <p class="panel-note">No records match these filters.</p>
+    {% elif tab == 'stays' and not stays %}
+    <p class="panel-note">No records match these filters.</p>
+    {% elif tab == 'directory' and not directory.rows %}
+    <p class="panel-note">No guests had opted in at this time.</p>
+    {% elif tab == 'messages' and not messages.rows %}
+    <p class="panel-note">No pending messages.</p>
+    {% endif %}
+  </section>
+</div>
+{% if guest %}
+<div class="side-panel">
+  <a class="panel-close" href="{{ url_for('staff_guests', tab='guests', q=query) }}" aria-label="Close guest detail">{{ icon("close") }}</a>
+  <span>Guest {{ guest.guest_id }}</span>
+  <h2>{{ guest.name }}</h2>
+  {{ badge(guest.customer_type) }}
+  <dl>
+    <dt>Phone</dt>
+    <dd>{{ guest.phone }}</dd>
+    <dt>Email</dt>
+    <dd>{{ guest.email }}</dd>
+    <dt>Organization represented</dt>
+    <dd>{{ guest.organization }}</dd>
+    <dt>Reservations</dt>
+    <dd>{{ guest.reservations|length }}</dd>
+    {% for row in guest.reservations[:6] %}
+    <dd>{{ row.id }} · {{ row.type }} · {{ row.date_made }} · {{ row.room }}</dd>
+    {% endfor %}
+    <dt>Stays</dt>
+    <dd>{{ guest.stay_count }} recorded</dd>
+    {% for row in guest.stays %}
+    <dd>{{ row.room }} · {{ row.check_in }} to {{ row.check_out }}</dd>
+    {% endfor %}
+  </dl>
+</div>
+{% elif reservation %}
+<div class="side-panel">
+  <a class="panel-close" href="{{ url_for('staff_guests', tab='reservations', q=query, reservation_type=reservation_type) }}" aria-label="Close reservation detail">{{ icon("close") }}</a>
+  <span>Reservation {{ reservation.id }}</span>
+  <h2>{{ reservation.customer }}</h2>
+  {{ badge(reservation.type) }}
+  <dl>
+    <dt>Date made</dt>
+    <dd>{{ reservation.date_made }}</dd>
+    <dt>Sleeping dates</dt>
+    <dd>{{ reservation.check_in }} to {{ reservation.check_out }}</dd>
+    <dt>Assigned rooms</dt>
+    <dd>{{ reservation.room }}</dd>
+    <dt>Billing party customer</dt>
+    <dd>{{ reservation.billing_party }}</dd>
+  </dl>
+  {% if reservation.sleeping %}
+  <p>Sleeping preferences</p>
+  {% for row in reservation.sleeping %}
+  <p>{{ row.check_in }} to {{ row.check_out }} · {{ row.guests }} guests · {{ row.bed_count }} {{ row.bed_type }} · {{ row.proximity }}</p>
+  {% endfor %}
+  {% endif %}
+  {% if reservation.meetings %}
+  <p>Meeting preferences</p>
+  {% for row in reservation.meetings %}
+  <p>{{ row.meeting_date }} · {{ row.guests }} guests · {{ row.usage_time }} · {{ row.rooms_requested }} room{{ '' if row.rooms_requested == 1 else 's' }} requested</p>
+  {% endfor %}
+  {% endif %}
+  {% if not reservation.sleeping and not reservation.meetings %}
+  <p>No preference rows are stored for this reservation.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

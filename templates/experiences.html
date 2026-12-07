@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block content %}
+<section class="hero hero-inner" style="background-image: linear-gradient(180deg,rgba(20,25,19,.2),rgba(20,25,19,.62)),url('{{ media(photos.sedona) }}');">
+  <div class="hero-content">
+    <div class="eyebrow light">Experiences</div>
+    <h1>Beyond the <i>Ordinary.</i></h1>
+    <p>Meaningful moments, considered rituals, and the freedom to experience each destination your way.</p>
+  </div>
+</section>
+
+<section class="services section">
+  <div class="section-title">
+    <div class="eyebrow">At your pace</div>
+    <h2>Experience the <i>Moment.</i></h2>
+    <p>Offerings are based on service categories recorded in the hotel database; specific packages and hours are not implied.</p>
+  </div>
+  {% set services = [
+    ("Fine Dining", "Restaurant Dinner", photos.dining, "Thoughtful food and warm service, framed by the landscape around you."),
+    ("Spa & Wellness", "Spa Massage", photos.spa, "Time to exhale, reset, and return to yourself in a tranquil setting."),
+    ("Scenic Retreats", "Breakfast · Parking · Late Checkout", photos.sedona_alt, "A considered collection of practical comforts for slower, easier days."),
+    ("Private Gatherings", "Food & Beverage", photos.events, "Elegant settings for the conversations and celebrations that matter."),
+  ] %}
+  <div class="service-list">
+    {% for title, category, image, copy in services %}
+    <article class="{% if loop.index0 % 2 %}reverse{% endif %}">
+      <img src="{{ media(image) }}" alt="{{ title }}">
+      <div>
+        <span>0{{ loop.index }} · {{ category }}</span>
+        <h2>{{ title }}</h2>
+        <p>{{ copy }}</p>
+        {% if prices.get(category) %}
+        <p>Recorded unit price ${{ prices[category] }}. Hours and packages are not stored.</p>
+        {% endif %}
+        <a class="discover" href="{{ url_for('contact') }}">Inquire {{ icon("arrow") }}</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

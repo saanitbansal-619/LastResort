@@ -1,0 +1,35 @@
+{% macro icon(name, size=18) -%}
+<svg aria-hidden="true" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+  {%- if name == "menu" -%}
+  <path d="M4 7h16M4 12h16M4 17h16" />
+  {%- elif name == "close" -%}
+  <path d="m6 6 12 12M18 6 6 18" />
+  {%- elif name == "arrow" -%}
+  <path d="M5 12h14M14 7l5 5-5 5" />
+  {%- elif name == "search" -%}
+  <circle cx="11" cy="11" r="6" />
+  <path d="m16 16 4 4" />
+  {%- elif name == "chevron" -%}
+  <path d="m9 18 6-6-6-6" />
+  {%- elif name == "calendar" -%}
+  <rect x="3" y="5" width="18" height="16" rx="1" />
+  <path d="M16 3v4M8 3v4M3 10h18" />
+  {%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% macro action(label, href, variant="dark") -%}
+<a class="btn btn-{{ variant }}" href="{{ href }}">{{ label }}{{ icon("arrow", 16) }}</a>
+{%- endmacro %}
+
+{% macro submit(label, variant="dark", name="", value="") -%}
+<button class="btn btn-{{ variant }}" type="submit"{% if name %} name="{{ name }}" value="{{ value }}"{% endif %}>{{ label }}{{ icon("arrow", 16) }}</button>
+{%- endmacro %}
+
+{% macro badge(label) -%}
+<span class="status {{ label|status_class }}">{{ label }}</span>
+{%- endmacro %}
+
+{% macro option(value, current, label=None) -%}
+<option value="{{ value }}" {% if value == current %}selected{% endif %}>{{ label if label is not none else value }}</option>
+{%- endmacro %}

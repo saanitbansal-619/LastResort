@@ -1,0 +1,130 @@
+{% extends "staff_base.html" %}
+{% from "partials/macros.html" import icon, badge %}
+{% block staff_content %}
+<div class="staff-content">
+  <div class="staff-heading">
+    <div>
+      <span>{{ overview.date_label }}</span>
+      <h1>Hotel Operations Overview</h1>
+      <p>A high-level view of recorded operations across both properties. This portal does not sign staff in, and it cannot change the database.</p>
+    </div>
+    <a href="{{ url_for('export_overview') }}">Export summary</a>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card">
+      <span>Properties</span>
+      <strong>{{ overview.properties }}</strong>
+      <small>{{ overview.properties_note }}</small>
+    </div>
+    <div class="stat-card">
+      <span>Room &amp; facility records</span>
+      <strong>{{ overview.records }}</strong>
+      <small>{{ overview.records_note }}</small>
+    </div>
+    <div class="stat-card">
+      <span>Reservations</span>
+      <strong>{{ overview.reservations }}</strong>
+      <small>{{ overview.reservations_note }}</small>
+    </div>
+    <div class="stat-card">
+      <span>Events</span>
+      <strong>{{ overview.events }}</strong>
+      <small>{{ overview.events_note }}</small>
+    </div>
+  </div>
+  <div class="secondary-stats">
+    <span><b>{{ overview.registered_guests }}</b> Guests · {{ overview.organizations }} organizations</span>
+    <span><b>{{ overview.completed_stays }}</b> Completed stays</span>
+    <span><b>{{ overview.invoices }}</b> Invoices · {{ overview.issued_invoices }} issued</span>
+  </div>
+  <div class="dashboard-grid">
+    <section class="panel room-status">
+      <div class="panel-head">
+        <div>
+          <span>Inventory condition</span>
+          <h2>Room &amp; Facility Status</h2>
+        </div>
+        <small>Recorded status · not live occupancy</small>
+      </div>
+      <div class="status-chart">
+        <div class="donut" style="background: conic-gradient(var(--forest) 0 {{ overview.available_end }}%, var(--gold) {{ overview.available_end }}% {{ overview.repair_end }}%, #d7d0c1 {{ overview.repair_end }}% 100%);">
+          <div>
+            <b>{{ overview.chart_total }}</b>
+            <span>records</span>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="green"></i>Available <b>{{ overview.available }}</b></span>
+          <span><i class="gold"></i>Under Repair <b>{{ overview.under_repair }}</b></span>
+          <span><i class="pale"></i>Renovation <b>{{ overview.renovation }}</b></span>
+        </div>
+      </div>
+    </section>
+    <section class="panel upcoming">
+      {% if featured %}
+      <div class="panel-head">
+        <div>
+          <span>{{ featured.kicker }}</span>
+          <h2>{{ featured.heading }}</h2>
+        </div>
+        {{ badge(featured.status) }}
+      </div>
+      <small>{{ featured.when }}</small>
+      <h3>{{ featured.name }}</h3>
+      <p>Hosted by {{ featured.host }}</p>
+      <div>
+        <span><b>{{ featured.attendance }}</b> estimated attendance</span>
+        <span><b>{{ featured.hotel_guests }}</b> estimated hotel guests</span>
+      </div>
+      <a href="{{ url_for('staff_events', event=featured.id) }}">View event details {{ icon("arrow") }}</a>
+      {% else %}
+      <div class="panel-head">
+        <div>
+          <span>Events</span>
+          <h2>No events recorded</h2>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <span>By date recorded</span>
+        <h2>Recently Made Reservations</h2>
+      </div>
+      <a href="{{ url_for('staff_guests') }}">View all</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Reservation ID</th>
+            <th>Customer</th>
+            <th>Type</th>
+            <th>Date made</th>
+            <th>Assigned room</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in reservations %}
+          <tr>
+            <td>{{ row.id }}</td>
+            <td>{{ row.customer }}</td>
+            <td>{{ row.type }}</td>
+            <td>{{ row.date_made }}</td>
+            <td>{{ row.room }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <div class="quick-links">
+    <a href="{{ url_for('staff_inventory') }}">View Rooms{{ icon("arrow") }}</a>
+    <a href="{{ url_for('staff_guests') }}">View Reservations{{ icon("arrow") }}</a>
+    <a href="{{ url_for('staff_events') }}">Manage Events{{ icon("arrow") }}</a>
+    <a href="{{ url_for('staff_reports') }}">View Reports{{ icon("arrow") }}</a>
+  </div>
+</div>
+{% endblock %}

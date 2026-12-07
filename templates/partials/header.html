@@ -1,0 +1,26 @@
+{% from "partials/macros.html" import icon %}
+<header class="public-header{% if page == 'home' %} header-overlay{% endif %}">
+  <a class="wordmark" href="{{ url_for('home') }}">
+    <span>LAST RESORT</span>
+    <small>HOTELS</small>
+  </a>
+  <nav id="public-nav">
+    <a href="{{ url_for('home') }}" {% if page == 'home' %}class="active" aria-current="page"{% endif %}>Home</a>
+    <a href="{{ url_for('destinations') }}" {% if page == 'destinations' %}class="active" aria-current="page"{% endif %}>Destinations</a>
+    <a href="{{ url_for('rooms') }}" {% if page == 'rooms' %}class="active" aria-current="page"{% endif %}>Rooms &amp; Suites</a>
+    <a href="{{ url_for('experiences') }}" {% if page == 'experiences' %}class="active" aria-current="page"{% endif %}>Experiences</a>
+    <a href="{{ url_for('events') }}" {% if page == 'events' %}class="active" aria-current="page"{% endif %}>Weddings &amp; Events</a>
+    <a href="{{ url_for('contact') }}" {% if page == 'contact' %}class="active" aria-current="page"{% endif %}>Contact</a>
+    {# These two links are in the desktop header. On small screens that header area is hidden, so they are repeated here. #}
+    <a class="mobile-nav-link" href="{{ url_for('reserve') }}">Reserve your stay</a>
+    <a class="mobile-nav-link" href="{{ url_for('staff_overview') }}">Staff Portal</a>
+  </nav>
+  <div class="header-actions">
+    <a class="staff-link" href="{{ url_for('staff_overview') }}">Staff Portal</a>
+    <a class="reserve-link" href="{{ url_for('reserve') }}">Reserve your stay</a>
+  </div>
+  <button type="button" class="menu-button" aria-label="Toggle menu" aria-expanded="false" aria-controls="public-nav" data-toggle="#public-nav" data-open-class="nav-open">
+    <span class="icon-menu">{{ icon("menu", 24) }}</span>
+    <span class="icon-close">{{ icon("close", 24) }}</span>
+  </button>
+</header>

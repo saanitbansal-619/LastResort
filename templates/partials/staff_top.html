@@ -1,0 +1,26 @@
+{% from "partials/macros.html" import icon %}
+<header class="staff-top">
+  <button type="button" class="staff-menu" aria-label="Open staff menu" aria-expanded="false" aria-controls="staff-nav" data-toggle="#staff-nav" data-open-class="staff-menu-open">
+    {{ icon("menu") }}
+  </button>
+  <div>
+    <span>LAST RESORT HOTELS</span>
+    <small>Property Management System</small>
+  </div>
+  <div class="staff-tools">
+    <form method="get" action="{{ url_for('staff_inventory') }}">
+      <select name="property" aria-label="Property" data-autosubmit>
+        <option value="All">All Properties</option>
+        <option value="Lake Tahoe">Lake Tahoe</option>
+        <option value="Sedona">Sedona</option>
+      </select>
+    </form>
+    <form method="get" action="{{ url_for('staff_guests') }}">
+      <label>
+        {{ icon("search") }}
+        <input name="q" placeholder="Search guests..." aria-label="Search guests">
+      </label>
+    </form>
+    <i>LR</i>
+  </div>
+</header>

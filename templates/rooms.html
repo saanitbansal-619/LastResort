@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, action, option %}
+{% block content %}
+<section class="hero hero-inner" style="background-image: linear-gradient(180deg,rgba(20,25,19,.2),rgba(20,25,19,.62)),url('{{ media(photos.room1) }}');">
+  <div class="hero-content">
+    <div class="eyebrow light">Rooms &amp; suites</div>
+    <h1>Your Sanctuary <i>Awaits.</i></h1>
+    <p>Refined accommodations, exceptional comfort, and a sense of place in every detail.</p>
+  </div>
+</section>
+
+<section class="room-browser section">
+  <div class="section-title">
+    <div class="eyebrow">Find your room</div>
+    <h2>Designed for <i>Rest.</i></h2>
+    <p>Browse recorded room configurations and base rates. A status of Available describes the room record. It does not confirm an open stay date.</p>
+  </div>
+  <form class="filters" method="get" action="{{ url_for('rooms') }}">
+    <label>
+      Property
+      <select name="property" data-autosubmit>
+        {{ option("All", filters.property) }}
+        {{ option("Lake Tahoe", filters.property) }}
+        {{ option("Sedona", filters.property) }}
+      </select>
+    </label>
+    <label>
+      Room type
+      <select name="room_type" data-autosubmit>
+        {{ option("All", filters.room_type) }}
+        {{ option("Classic King", filters.room_type) }}
+        {{ option("Double Queen", filters.room_type) }}
+        {{ option("Luxury Suite", filters.room_type) }}
+      </select>
+    </label>
+    <label>
+      Guests
+      <select name="guests" data-autosubmit>
+        {{ option("1", filters.guests) }}
+        {{ option("2", filters.guests) }}
+        {{ option("3", filters.guests) }}
+        {{ option("4", filters.guests) }}
+      </select>
+    </label>
+    <label>
+      Bed type
+      <select name="bed" data-autosubmit>
+        {{ option("All", filters.bed) }}
+        {{ option("King", filters.bed) }}
+        {{ option("Queen", filters.bed) }}
+      </select>
+    </label>
+    <label>
+      Maximum base rate
+      <select name="price" data-autosubmit>
+        {{ option("220", filters.price, "Up to $220") }}
+        {{ option("300", filters.price, "Up to $300") }}
+        {{ option("500", filters.price, "Up to $500") }}
+      </select>
+    </label>
+    <noscript><button class="btn btn-dark" type="submit">Apply filters</button></noscript>
+  </form>
+  <div class="results-count">{{ rooms|length }} rooms match your preferences</div>
+  <div class="rooms-grid">
+    {% for room in rooms %}
+    {% set detail_url = url_for('room_detail', room_id=room.id, property=filters.property, room_type=filters.room_type, guests=filters.guests, bed=filters.bed, price=filters.price) %}
+    <article class="room-card">
+      <a class="room-image" href="{{ detail_url }}">
+        <img src="{{ media(room.image) }}" alt="{{ room.name }}">
+        <span>Room {{ room.number }}</span>
+      </a>
+      <div class="room-card-body">
+        <small>{{ room.property }} · {{ room.building }}, {{ room.wing }} Wing</small>
+        <h3>{{ room.type }}</h3>
+        <div class="specs">
+          <span>Sleeps {{ room.capacity }}</span>
+          <span>{{ room.beds }}</span>
+        </div>
+        <div class="room-price">
+          <span>
+            <i>From</i>
+            <b>${{ room.rate }}</b> / night
+          </span>
+          <a href="{{ detail_url }}">View details {{ icon("arrow") }}</a>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% if not rooms %}
+  <div class="empty-state">No rooms match every selected preference. Try broadening your search.</div>
+  {% endif %}
+</section>
+
+{% if selected_room %}
+{% set close_url = url_for('rooms', property=filters.property, room_type=filters.room_type, guests=filters.guests, bed=filters.bed, price=filters.price) %}
+<div class="modal-backdrop">
+  <a class="modal-dismiss" href="{{ close_url }}" aria-label="Close room details"></a>
+  <div class="room-modal" role="dialog" aria-modal="true" aria-label="{{ selected_room.name }}">
+    <a class="modal-close" href="{{ close_url }}" aria-label="Close">{{ icon("close") }}</a>
+    <div class="modal-image">
+      <img src="{{ media(selected_room.image) }}" alt="{{ selected_room.name }}">
+      <span>{{ selected_room.property }}</span>
+    </div>
+    <div class="modal-copy">
+      <small>Room {{ selected_room.number }} · {{ selected_room.building }} · {{ selected_room.wing }} Wing</small>
+      <h2>{{ selected_room.type }}</h2>
+      <p>A refined private retreat with warm natural materials, considered details, and an atmosphere of effortless calm.</p>
+      <div class="modal-specs">
+        <div>
+          <span>Sleeping capacity</span>
+          <b>{{ selected_room.capacity }} guests</b>
+        </div>
+        <div>
+          <span>Bed configuration</span>
+          <b>{{ selected_room.beds }}</b>
+        </div>
+        <div>
+          <span>Bathroom</span>
+          <b>{{ selected_room.bathroom }}</b>
+        </div>
+        <div>
+          <span>Smoking policy</span>
+          <b>{{ selected_room.smoking }}</b>
+        </div>
+      </div>
+      <div class="modal-rate">
+        <span>Recorded base rate</span>
+        <b>${{ selected_room.rate }}<small> / night</small></b>
+      </div>
+      <p class="disclaimer">Base rate shown for reference; not a live date-specific quote.</p>
+      {{ action("Reservation inquiry", url_for("reserve")) }}
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import submit %}
+{% block content %}
+<section class="hero hero-inner" style="background-image: linear-gradient(180deg,rgba(20,25,19,.2),rgba(20,25,19,.62)),url('{{ media(photos.tahoe_alt) }}');">
+  <div class="hero-content">
+    <div class="eyebrow light">Contact</div>
+    <h1>We’d Love to<br><i>Hear From You.</i></h1>
+    <p>Let us help shape your stay, gathering, or quiet escape.</p>
+  </div>
+</section>
+
+<section class="contact section">
+  <div>
+  <div class="property-contact">
+    <div>
+      <span>California</span>
+      <h2>Last Resort<br>Lake Tahoe</h2>
+      <p>General inquiries<br>Reservation assistance</p>
+    </div>
+    <div>
+      <span>Arizona</span>
+      <h2>Last Resort<br>Sedona</h2>
+      <p>General inquiries<br>Reservation assistance</p>
+    </div>
+  </div>
+  <p>This is a read-only demonstration. Submitting the form does not transmit or store a message.</p>
+  </div>
+  {% if sent %}
+  {% with title="No message was saved.", message="This read-only demonstration did not transmit or store your details." %}
+  {% include "partials/confirmation.html" %}
+  {% endwith %}
+  {% else %}
+  <form class="form-grid" method="post" action="{{ url_for('contact') }}">
+    <label class="field">
+      <span>Destination</span>
+      <select name="destination">
+        <option>Lake Tahoe</option>
+        <option>Sedona</option>
+        <option>General inquiry</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Name</span>
+      <input name="name" required>
+    </label>
+    <label class="field">
+      <span>Email</span>
+      <input type="email" name="email" required>
+    </label>
+    <label class="field">
+      <span>Message</span>
+      <textarea name="message" rows="5" required></textarea>
+    </label>
+    {{ submit("Send inquiry") }}
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

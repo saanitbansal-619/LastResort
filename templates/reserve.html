@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import submit, option %}
+{% block content %}
+<section class="hero hero-inner" style="background-image: linear-gradient(180deg,rgba(20,25,19,.2),rgba(20,25,19,.62)),url('{{ media(photos.tahoe) }}');">
+  <div class="hero-content">
+    <div class="eyebrow light">Reservation inquiry</div>
+    <h1>Your Next Escape<br><i>Begins Here.</i></h1>
+  </div>
+</section>
+
+<section class="booking section">
+  <form class="search-panel" method="get" action="{{ url_for('reserve') }}">
+    <label class="field">
+      <span>Select property</span>
+      <select name="property">
+        {{ option("Lake Tahoe", search.property) }}
+        {{ option("Sedona", search.property) }}
+      </select>
+    </label>
+    <label class="field">
+      <span>Check-in date</span>
+      <input type="date" name="check_in" value="{{ search.check_in }}">
+    </label>
+    <label class="field">
+      <span>Check-out date</span>
+      <input type="date" name="check_out" value="{{ search.check_out }}">
+    </label>
+    <label class="field">
+      <span>Number of guests</span>
+      <select name="guests">
+        {{ option("1 guest", search.guests) }}
+        {{ option("2 guests", search.guests) }}
+        {{ option("3 guests", search.guests) }}
+        {{ option("4 guests", search.guests) }}
+      </select>
+    </label>
+    <label class="field">
+      <span>Room type</span>
+      <select name="room_type">
+        {{ option("Any room", search.room_type) }}
+        {{ option("Classic King", search.room_type) }}
+        {{ option("Double Queen", search.room_type) }}
+        {{ option("Luxury Suite", search.room_type) }}
+      </select>
+    </label>
+    {{ submit("Search rooms", "dark", "searched", "1") }}
+  </form>
+
+  {% if searched %}
+  <div class="illustrative-results">
+    <div>
+      <span>Date search</span>
+      <h2>Rooms for these dates</h2>
+      <p>Results are in-service rooms with no overlapping room assignment, stay, or confirmed event booking. A reservation that was never assigned to a room does not block a specific room. Available status alone is not treated as an open date.</p>
+    </div>
+    {% if notice %}
+    <div class="empty-state">{{ notice }}</div>
+    {% elif rooms %}
+    <div class="compact-rooms">
+      {% for room in rooms %}
+      <div>
+        <img src="{{ media(room.image) }}" alt="">
+        <span>{{ room.property }} · Room {{ room.number }}</span>
+        <h3>{{ room.type }}</h3>
+        <b>From ${{ room.rate }} / night · sleeps {{ room.capacity }}</b>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">No in-service rooms match this property, room type, guest count, and date range.</div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="inquiry-layout">
+    <div>
+      <div class="section-title">
+        <div class="eyebrow">Personal assistance</div>
+        <h2>Tell Us About<br>Your <i>Stay.</i></h2>
+      </div>
+      <p>This is a read-only demonstration. Submitting the form does not create a reservation or store personal information.</p>
+    </div>
+    {% if sent %}
+    {% with title="No reservation was saved.", message="This read-only demonstration did not transmit or store your information, and it did not hold a room." %}
+    {% include "partials/confirmation.html" %}
+    {% endwith %}
+    {% else %}
+    <form class="form-grid" method="post" action="{{ url_for('reserve') }}">
+      {% if searched %}
+      <input type="hidden" name="searched" value="1">
+      <input type="hidden" name="property" value="{{ search.property }}">
+      <input type="hidden" name="check_in" value="{{ search.check_in }}">
+      <input type="hidden" name="check_out" value="{{ search.check_out }}">
+      <input type="hidden" name="guests" value="{{ search.guests }}">
+      <input type="hidden" name="room_type" value="{{ search.room_type }}">
+      {% endif %}
+      <label class="field">
+        <span>First name</span>
+        <input name="first_name" required>
+      </label>
+      <label class="field">
+        <span>Last name</span>
+        <input name="last_name" required>
+      </label>
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" required>
+      </label>
+      <label class="field">
+        <span>Phone</span>
+        <input name="phone">
+      </label>
+      <label class="field">
+        <span>Preferred room</span>
+        <select name="preferred_room">
+          <option value="">No specific room</option>
+          {% for room in rooms %}
+          <option>{{ room.property }} {{ room.type }} {{ room.number }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>Special requests</span>
+        <textarea name="requests" rows="4"></textarea>
+      </label>
+      {{ submit("Submit inquiry") }}
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
