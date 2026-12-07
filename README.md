@@ -76,8 +76,6 @@ Staff pages:
 
 ## The 15 supplied queries
 
-`report_data.py` reads `queries_v3.sql` and runs each statement unchanged. Fixed dates inside a query are kept and shown on the report.
-
 | # | Report | Where it appears |
 | --- | --- | --- |
 | 1 | Advance booking by customer type | Reports |
@@ -110,8 +108,4 @@ CSV downloads use the Export view and Export summary links.
 - The privacy directory is the supplied opt-in query. Guests with no privacy row, or with whereabouts marked private, are left out. Stay room numbers are shown only on the staff stay register.
 - Guest messages are not created or marked delivered.
 - Some staff tables are long because they list the recorded rows. Search boxes narrow them.
-- The original Figma sample used six rooms, seven guests, and placeholder invoice totals. Those samples are no longer the source of operational numbers.
 
-## Sharing the project
-
-Keep `last_resort_v3.db`, `last_resort_v3.sql`, and `queries_v3.sql` in this folder and do not edit them. `__pycache__` does not need to be committed. From `LastResort`, run `python app.py`.
