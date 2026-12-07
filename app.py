@@ -114,16 +114,6 @@ def read_index(name, count, default):
     return default
 
 
-def read_optional_index(name, count):
-    raw = request.args.get(name)
-    if raw is None or not str(raw).isdigit():
-        return None
-    number = int(raw)
-    if 0 <= number < count:
-        return number
-    return None
-
-
 def is_date(value):
     try:
         datetime.date.fromisoformat(value)

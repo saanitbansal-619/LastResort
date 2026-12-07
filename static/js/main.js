@@ -23,8 +23,7 @@ document.querySelectorAll("[data-autosubmit]").forEach(function (field) {
   });
 });
 
-// Guest search updates while typing. The server does the filtering so the
-// same parameter can later be passed to a SQLite query.
+// Guest search updates while typing. The server filters the records.
 document.querySelectorAll("[data-live-search]").forEach(function (field) {
   var timer = null;
   field.addEventListener("input", function () {

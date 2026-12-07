@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent
 REAL_DB = ROOT / "last_resort_v3.db"
 SQL_FILE = ROOT / "last_resort_v3.sql"
 QUERY_FILE = ROOT / "queries_v3.sql"
-BACKUP = Path(r"C:\Users\Saanit\Desktop\LastResort-original-backup") / "last_resort_v3.db"
+BACKUP = ROOT.parent / "LastResort-original-backup" / "last_resort_v3.db"
 
 
 def sha256(path):
