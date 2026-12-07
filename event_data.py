@@ -144,6 +144,58 @@ def schedule():
     return columns
 
 
+def time_slots():
+    rows = _fetch(
+        """
+        SELECT TimeSlotID, SlotName, StartTime, EndTime
+        FROM MeetingTimeSlot
+        ORDER BY StartTime, TimeSlotID
+        """
+    )
+    slots = []
+    for row in rows:
+        slots.append(
+            {
+                "id": row["TimeSlotID"],
+                "name": row["SlotName"],
+                "start": str(row["StartTime"])[:5],
+                "end": str(row["EndTime"])[:5],
+            }
+        )
+    return slots
+
+
+def attendees(event_id):
+    rows = _fetch(
+        """
+        SELECT
+            a.AttendanceID,
+            a.GuestID,
+            a.AttendanceStatus,
+            a.CheckInTime,
+            g.guestFirstName,
+            g.guestLastName
+        FROM EventAttendance AS a
+        JOIN guest AS g ON g.guestID = a.GuestID
+        WHERE a.EventID = ?
+        ORDER BY g.guestLastName, g.guestFirstName, a.AttendanceID
+        """,
+        (event_id,),
+    )
+    people = []
+    for row in rows:
+        people.append(
+            {
+                "id": row["AttendanceID"],
+                "guest_id": row["GuestID"],
+                "name": row["guestFirstName"] + " " + row["guestLastName"],
+                "status": row["AttendanceStatus"],
+                "check_in": row["CheckInTime"] or "",
+            }
+        )
+    return people
+
+
 def access_cards(query):
     sql = """
     SELECT

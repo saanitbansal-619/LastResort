@@ -1,12 +1,12 @@
 {% extends "staff_base.html" %}
-{% from "partials/macros.html" import icon, badge, option %}
+{% from "partials/macros.html" import icon, badge, option, csrf, submit with context %}
 {% block staff_content %}
 <div class="staff-content">
   <div class="staff-heading">
     <div>
       <span>Operations</span>
       <h1>Billing &amp; Services</h1>
-      <p>Charges, allocations, invoice totals, and payments are kept separate. Nothing on this page collects a payment.</p>
+      <p>Charges, allocations, invoice totals, and payments are kept separate. A recorded payment is a ledger entry. Card numbers are not collected.</p>
     </div>
   </div>
   <div class="tabs">
@@ -162,6 +162,42 @@
     {% if tab == 'invoices' and not invoices %}<p class="panel-note">No invoices match these filters.</p>{% endif %}
     {% if tab == 'payments' and not payments %}<p class="panel-note">No payments match this search.</p>{% endif %}
     {% if tab == 'charges' and not charges %}<p class="panel-note">No charges match these filters.</p>{% endif %}
+    {% if tab == 'charges' %}
+    <details class="staff-action">
+      <summary>Record a service charge</summary>
+      <form method="post" action="{{ url_for('record_service_charge') }}">
+        {{ csrf() }}
+        <label class="field">
+          <span>Issued invoice</span>
+          <select name="invoice_id" required>
+            {% for invoice in issued %}
+            <option value="{{ invoice.id }}">{{ invoice.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>Guest</span>
+          <select name="guest_id" required>
+            {% for guest in guest_choices %}
+            <option value="{{ guest.id }}">{{ guest.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>Service</span>
+          <select name="service_id" required>
+            {% for service in service_choices %}
+            <option value="{{ service.id }}">{{ service.name }} · ${{ service.price }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field"><span>Quantity</span><input name="quantity" value="1" inputmode="decimal" required></label>
+        <label class="field"><span>Stay ID, if this guest incurred it during a stay</span><input name="stay_id" inputmode="numeric"></label>
+        <label class="field"><span>Description</span><input name="description"></label>
+        {{ submit("Save charge") }}
+      </form>
+    </details>
+    {% endif %}
   </section>
   {% if tab == 'invoices' %}
   <section class="panel">
@@ -223,6 +259,26 @@
     <dt>Remaining balance</dt>
     <dd>{{ selected_invoice.balance }}</dd>
   </dl>
+  {% if selected_invoice.status == 'Issued' and selected_invoice.balance_amount > 0 %}
+  <form method="post" action="{{ url_for('record_payment') }}">
+    {{ csrf() }}
+    <input type="hidden" name="invoice_id" value="{{ selected_invoice.id }}">
+    <p>Record a ledger payment. Do not enter a card number. Credit Card, when chosen, is only the method name already used in the database.</p>
+    <label class="field"><span>Amount</span><input name="amount" inputmode="decimal" required></label>
+    <label class="field">
+      <span>Method</span>
+      <select name="method">
+        {% for name in options.payment_methods %}
+        <option>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field"><span>Reference</span><input name="reference" required></label>
+    <button class="btn btn-dark" type="submit">Record payment</button>
+  </form>
+  {% elif selected_invoice.status == 'Paid' %}
+  <p>This invoice is already paid. Another payment would be an overpayment, so it is not accepted.</p>
+  {% endif %}
   {% if selected_invoice.lines %}
   <p>Each line is one allocation, not a second copy of the charge.</p>
   {% for line in selected_invoice.lines %}

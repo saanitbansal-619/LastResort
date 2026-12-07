@@ -1,12 +1,12 @@
 {% extends "staff_base.html" %}
-{% from "partials/macros.html" import icon, option, badge %}
+{% from "partials/macros.html" import icon, option, badge, csrf, submit with context %}
 {% block staff_content %}
 <div class="staff-content">
   <div class="staff-heading">
     <div>
       <span>Operations</span>
       <h1>Guests &amp; Reservations</h1>
-      <p>Guest, reservation, and stay records are separate. A reservation may have no room assignment and no stay.</p>
+      <p>Guest, reservation, and stay records are separate. A reservation may have no room assignment and no stay. Reservations are not deleted: the table has no cancellation status.</p>
     </div>
   </div>
   <div class="tabs">
@@ -36,6 +36,78 @@
     {% endif %}
     <button class="visually-hidden" type="submit">Search</button>
   </form>
+  {% endif %}
+  {% if tab == 'guests' %}
+  <details class="staff-action">
+    <summary>Register a guest</summary>
+    <form method="post" action="{{ url_for('register_guest') }}">
+      {{ csrf() }}
+      <label class="field"><span>First name</span><input name="first_name" value="{{ kept.get('first_name', '') }}" required></label>
+      <label class="field"><span>Last name</span><input name="last_name" value="{{ kept.get('last_name', '') }}" required></label>
+      <label class="field"><span>Email</span><input type="email" name="email" value="{{ kept.get('email', '') }}" required></label>
+      <label class="field"><span>Phone</span><input name="phone" value="{{ kept.get('phone', '') }}" required></label>
+      {{ submit("Register guest") }}
+    </form>
+  </details>
+  {% elif tab == 'stays' %}
+  <details class="staff-action">
+    <summary>Update whereabouts privacy</summary>
+    <form method="post" action="{{ url_for('update_stay_privacy') }}">
+      {{ csrf() }}
+      <label class="field">
+        <span>Stay</span>
+        <select name="stay_id" required>
+          <option value="">Select a stay</option>
+          {% for row in stays %}
+          <option value="{{ row.stay_id }}">{{ row.stay_id }} · {{ row.guest }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>Whereabouts</span>
+        <select name="keep_private">
+          <option value="0">Opted in to the directory</option>
+          <option value="1">Keep whereabouts private</option>
+        </select>
+      </label>
+      {{ submit("Save privacy choice") }}
+    </form>
+  </details>
+  {% elif tab == 'messages' %}
+  <details class="staff-action" open>
+    <summary>Record a guest message</summary>
+    <form method="post" action="{{ url_for('create_guest_message') }}">
+      {{ csrf() }}
+      <label class="field">
+        <span>Hotel</span>
+        <select name="hotel_id" required>
+          {% for hotel in options.hotels %}
+          <option value="{{ hotel.id }}">{{ hotel.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field"><span>Recipient</span><input name="recipient" value="{{ kept.get('recipient', '') }}" required></label>
+      <label class="field"><span>Sender</span><input name="sender_name" value="{{ kept.get('sender_name', '') }}" required></label>
+      <label class="field"><span>Callback</span><input name="callback" value="{{ kept.get('callback', '') }}"></label>
+      <label class="field"><span>Matched stay ID</span><input name="stay_id" value="{{ kept.get('stay_id', '') }}" inputmode="numeric"></label>
+      <label class="field"><span>Message</span><textarea name="message_text" rows="3" required>{{ kept.get('message_text', '') }}</textarea></label>
+      {{ submit("Save message") }}
+    </form>
+    <form method="post" action="{{ url_for('deliver_guest_message') }}">
+      {{ csrf() }}
+      <label class="field">
+        <span>Undelivered message</span>
+        <select name="message_id" required>
+          <option value="">Select a message</option>
+          {% for row in undelivered %}
+          <option value="{{ row.id }}">{{ row.id }} · {{ row.recipient }}{% if row.stay_id %} · stay {{ row.stay_id }}{% else %} · needs a stay{% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field"><span>Stay ID, if it is not matched yet</span><input name="stay_id" inputmode="numeric"></label>
+      {{ submit("Mark delivered") }}
+    </form>
+  </details>
   {% endif %}
   <section class="panel">
     <div class="panel-head">
@@ -177,6 +249,14 @@
     <dd>{{ guest.email }}</dd>
     <dt>Organization represented</dt>
     <dd>{{ guest.organization }}</dd>
+  </dl>
+  <form method="post" action="{{ url_for('update_guest_contact', guest_id=guest.guest_id) }}">
+    {{ csrf() }}
+    <label class="field"><span>Phone</span><input name="phone" value="{{ kept.get('phone', guest.phone) }}" required></label>
+    <label class="field"><span>Email</span><input type="email" name="email" value="{{ kept.get('email', guest.email) }}" required></label>
+    <button class="btn btn-dark" type="submit">Update contact</button>
+  </form>
+  <dl>
     <dt>Reservations</dt>
     <dd>{{ guest.reservations|length }}</dd>
     {% for row in guest.reservations[:6] %}
@@ -220,6 +300,82 @@
   {% if not reservation.sleeping and not reservation.meetings %}
   <p>No preference rows are stored for this reservation.</p>
   {% endif %}
+  <p>This reservation cannot be cancelled here. The reservation table has no status column, and historical rows are not deleted.</p>
+  {% for pref in reservation.sleeping %}
+  <form method="post" action="{{ url_for('update_sleeping_preference') }}">
+    {{ csrf() }}
+    <input type="hidden" name="reservation_id" value="{{ reservation.id }}">
+    <input type="hidden" name="preference_id" value="{{ pref.preference_id }}">
+    <label class="field"><span>Check-in</span><input type="date" name="check_in" value="{{ pref.check_in }}" required></label>
+    <label class="field"><span>Check-out</span><input type="date" name="check_out" value="{{ pref.check_out }}" required></label>
+    <label class="field"><span>Guests</span><input name="guests" value="{{ pref.guests }}" inputmode="numeric" required></label>
+    <label class="field">
+      <span>Bed</span>
+      <select name="bed_choice">
+        {% for bed in options.bed_choices %}
+        <option value="{{ bed.bed_type }}|{{ bed.bed_num }}" {% if pref.bed_type_value == bed.bed_type and pref.bed_count|string == bed.bed_num|string %}selected{% endif %}>{{ bed.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span>Location</span>
+      <select name="location_pref">
+        <option value="" {% if not pref.location_value %}selected{% endif %}>No preference</option>
+        {% for name in options.location_prefs %}
+        <option value="{{ name }}" {% if pref.location_value == name %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span>Proximity</span>
+      <select name="proximity_pref">
+        <option value="" {% if not pref.proximity_value %}selected{% endif %}>No preference</option>
+        {% for name in options.proximity_prefs %}
+        <option value="{{ name }}" {% if pref.proximity_value == name %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="btn btn-dark" type="submit">Update preference</button>
+  </form>
+  {% if pref.assignment and pref.assignment.has_stay %}
+  <p>Room {{ pref.assignment.room_number }} is linked to a stay, so the assignment is not changed.</p>
+  {% else %}
+  <form method="post" action="{{ url_for('assign_reservation_room') }}">
+    {{ csrf() }}
+    <input type="hidden" name="reservation_id" value="{{ reservation.id }}">
+    <input type="hidden" name="preference_id" value="{{ pref.preference_id }}">
+    <label class="field">
+      <span>{% if pref.assignment %}Change room{% else %}Assign a room{% endif %}</span>
+      <select name="room_id" required>
+        <option value="">Select an available room</option>
+        {% for choice in pref.room_choices %}
+        <option value="{{ choice.id }}" {% if pref.assignment and pref.assignment.room_id == choice.id %}selected{% endif %}>{{ choice.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="btn btn-dark" type="submit">Save room</button>
+  </form>
+  {% endif %}
+  {% endfor %}
+  {% for pref in reservation.meetings %}
+  <form method="post" action="{{ url_for('update_meeting_preference') }}">
+    {{ csrf() }}
+    <input type="hidden" name="reservation_id" value="{{ reservation.id }}">
+    <input type="hidden" name="preference_id" value="{{ pref.preference_id }}">
+    <label class="field"><span>Meeting date</span><input type="date" name="meeting_date" value="{{ pref.meeting_date }}" required></label>
+    <label class="field"><span>Guests</span><input name="guests" value="{{ pref.guests }}" inputmode="numeric" required></label>
+    <label class="field"><span>Rooms requested</span><input name="rooms_requested" value="{{ pref.rooms_requested }}" inputmode="numeric" required></label>
+    <label class="field">
+      <span>Time</span>
+      <select name="usage_time">
+        {% for name in options.usage_times %}
+        <option value="{{ name }}" {% if pref.usage_time == name %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="btn btn-dark" type="submit">Update meeting preference</button>
+  </form>
+  {% endfor %}
 </div>
 {% endif %}
 {% endblock %}

@@ -2249,6 +2249,91 @@ a.modal-close,
 .panel-close {
   display: inline-flex;
 }
+button.btn {
+  cursor: pointer;
+  font-family: inherit;
+}
+.flash-list {
+  margin: 0 auto 8px;
+  max-width: 1180px;
+  padding: 18px 24px 0;
+}
+.staff-main .flash-list {
+  max-width: none;
+  padding: 16px 28px 0;
+}
+.flash {
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.flash-success {
+  background: #e4e8dd;
+  color: var(--forest);
+}
+.flash-error {
+  background: #f3e6e1;
+  color: #6d3b32;
+}
+.login-wrap {
+  max-width: 640px;
+  margin: 48px auto 80px;
+  padding: 0 24px;
+}
+.login-wrap p {
+  max-width: 520px;
+  line-height: 1.7;
+  color: #5f655b;
+  margin: 16px 0 22px;
+}
+.staff-action {
+  margin: 0 0 18px;
+  padding: 8px 0 4px;
+}
+.staff-action summary,
+.room-more summary {
+  cursor: pointer;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--olive);
+  margin-bottom: 12px;
+}
+.staff-action form,
+.room-more form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px 18px;
+  align-items: end;
+  margin: 8px 0 18px;
+}
+.side-panel form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+.side-panel .btn,
+.room-more .btn {
+  justify-self: start;
+}
+.room-more {
+  font-size: 11px;
+  color: #555;
+}
+.room-more p {
+  margin: 6px 0;
+}
+.sign-out {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
 .visually-hidden {
   position: absolute;
   width: 1px;

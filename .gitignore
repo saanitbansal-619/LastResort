@@ -6,5 +6,8 @@ venv/
 *.db-journal
 *.db-wal
 *.db-shm
+*.bak
+tmp_*.db
+test_results.txt
 .DS_Store
 Thumbs.db

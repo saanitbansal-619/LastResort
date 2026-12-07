@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import submit, csrf with context %}
+{% block title %}Staff sign-in · Last Resort Hotels{% endblock %}
+{% block content %}
+<section class="section login-wrap">
+  <div class="eyebrow">Staff portal</div>
+  <h2>Sign in to the<br><i>staff portal.</i></h2>
+  <p>One shared password protects guest records and staff changes for this class demonstration. It is not production authentication. The public website stays open without signing in.</p>
+  {% if not configured %}
+  <p class="flash flash-error">Set STAFF_USERNAME and STAFF_PASSWORD in the environment, then restart the application. No password is stored in the database.</p>
+  {% endif %}
+  {% if ephemeral_secret %}
+  <p class="panel-note">FLASK_SECRET_KEY is not set, so this sign-in ends when the application process stops.</p>
+  {% endif %}
+  {% if error %}
+  <p class="flash flash-error">{{ error }}</p>
+  {% endif %}
+  <form class="form-grid" method="post" action="{{ url_for('staff_login') }}">
+    {{ csrf() }}
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <label class="field">
+      <span>Username</span>
+      <input name="username" value="{{ kept.get('username', '') }}" autocomplete="username" required>
+    </label>
+    <label class="field">
+      <span>Password</span>
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    {{ submit("Sign in") }}
+  </form>
+</section>
+{% endblock %}

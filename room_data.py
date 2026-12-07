@@ -1,7 +1,8 @@
 """Read rooms and event spaces from last_resort_v3.db.
 
-These functions only run SELECT statements. They do not insert,
-update, or delete anything.
+These functions only run SELECT statements. A writable transaction
+may pass its own connection into the availability check so the
+check and the later insert share one lock.
 
 roomID is the identifier used in links. roomNumber is only the
 number printed on the card, because the same number exists at
@@ -138,39 +139,10 @@ def public_room(room_id):
     return rooms[0]
 
 
-def available_rooms(property_name, arrival, departure, guests, room_label):
-    """In-service rooms with no overlapping assignment, stay, or confirmed booking.
-
-    The date tests follow the supplied two-queen availability statement:
-    an existing assignment or stay overlaps when it starts before departure
-    and ends after arrival. A confirmed event booking overlaps when its
-    date is on or after arrival and before departure.
-
-    A reservation that has no room assignment does not block a specific room,
-    because there is no roomID to compare. Room status Available means the
-    room is in service. It is not, by itself, proof of an open date.
-    """
-    hotel_name = HOTEL_NAMES.get(property_name, "")
-    selected = room_label
-    if selected == "Any room":
-        selected = "All"
-    params = (
-        guests,
-        property_name,
-        hotel_name,
-        departure,
-        arrival,
-        departure,
-        arrival,
-        arrival,
-        departure,
-    )
-    params = params + _type_params(selected)
-    where = """
-    WHERE r.roomType IN ('Sleeping', 'Suite')
-      AND r.roomStatus = 'Available'
-      AND r.sleepingCapacity >= ?
-      AND (? = 'All' OR h.hotelName = ?)
+# Shared occupancy tests. Checkout day is free. A confirmed event booking
+# on a date inside the stay blocks that room. The assignment test can ignore
+# one assignment so a room change is not blocked by itself.
+OCCUPIED_SQL = """
       AND NOT EXISTS (
             SELECT 1
             FROM RoomAssignment AS assigned
@@ -179,6 +151,7 @@ def available_rooms(property_name, arrival, departure, guests, room_label):
             WHERE assigned.roomID = r.roomID
               AND pref.checkInDate < ?
               AND pref.checkOutDate > ?
+              AND (? IS NULL OR assigned.assignmentID != ?)
       )
       AND NOT EXISTS (
             SELECT 1
@@ -200,8 +173,192 @@ def available_rooms(property_name, arrival, departure, guests, room_label):
               AND booking.BookingDate >= ?
               AND booking.BookingDate < ?
       )
-    """ + TYPE_FILTER
+"""
+
+
+def available_rooms(property_name, arrival, departure, guests, room_label):
+    """In-service rooms with no overlapping assignment, stay, or confirmed booking.
+
+    The date tests follow the supplied two-queen availability statement:
+    an existing assignment or stay overlaps when it starts before departure
+    and ends after arrival. A confirmed event booking overlaps when its
+    date is on or after arrival and before departure.
+
+    A reservation that has no room assignment does not block a specific room,
+    because there is no roomID to compare. Room status Available means the
+    room is in service. It is not, by itself, proof of an open date.
+    """
+    hotel_name = HOTEL_NAMES.get(property_name, "")
+    selected = room_label
+    if selected == "Any room":
+        selected = "All"
+    params = _availability_params(
+        guests, property_name, hotel_name, arrival, departure, None
+    )
+    params = params + _type_params(selected)
+    where = _availability_where("") + TYPE_FILTER
     return _load_rooms(where, params)
+
+
+def sleeping_room_available(
+    connection,
+    room_id,
+    property_name,
+    arrival,
+    departure,
+    guests,
+    room_label,
+    exclude_assignment_id=None,
+):
+    """Return one in-service room row when it is free for these dates.
+
+    property_name may be All. room_label may be Any room. The connection
+    can be the open write transaction.
+    """
+    if property_name in ("", "All", None):
+        hotel_name = ""
+        property_key = "All"
+    else:
+        hotel_name = HOTEL_NAMES.get(property_name, "")
+        property_key = property_name
+    selected = room_label or "All"
+    if selected == "Any room":
+        selected = "All"
+    params = _availability_params(
+        guests,
+        property_key,
+        hotel_name,
+        arrival,
+        departure,
+        exclude_assignment_id,
+    )
+    params = params + (room_id,) + _type_params(selected)
+    row = connection.execute(
+        """
+        SELECT
+            r.roomID,
+            r.roomNumber,
+            r.roomType,
+            r.sleepingCapacity,
+            r.meetingCapacity,
+            r.roomStatus,
+            h.hotelName
+        """
+        + ROOM_FROM
+        + _availability_where("AND r.roomID = ?")
+        + TYPE_FILTER,
+        params,
+    ).fetchone()
+    return row
+
+
+def available_room_choices(
+    arrival, departure, guests, bed_size, bed_quantity, exclude_assignment_id=None
+):
+    """Staff list of sleeping rooms free for one preference."""
+    params = _availability_params(
+        guests, "All", "", arrival, departure, exclude_assignment_id
+    )
+    bed_params = (bed_size, bed_size, bed_quantity)
+    connection = db.get_connection()
+    try:
+        rows = connection.execute(
+            """
+            SELECT r.roomID, r.roomNumber, r.roomType, h.hotelName
+            """
+            + ROOM_FROM
+            + _availability_where("")
+            + """
+              AND (
+                    ? IS NULL
+                    OR EXISTS (
+                        SELECT 1
+                        FROM roomBed AS bed
+                        WHERE bed.roomID = r.roomID
+                          AND bed.bedSize = ?
+                          AND bed.bedQuantity >= ?
+                    )
+              )
+            ORDER BY h.hotelID, r.roomNumber
+            """,
+            params + bed_params,
+        ).fetchall()
+    finally:
+        connection.close()
+    choices = []
+    for row in rows:
+        choices.append(
+            {
+                "id": row["roomID"],
+                "label": _short_hotel(row["hotelName"])
+                + " "
+                + row["roomNumber"]
+                + " · "
+                + row["roomType"],
+            }
+        )
+    return choices
+
+
+def all_room_options():
+    """Every room and facility, for staff forms that must name a roomID."""
+    connection = db.get_connection()
+    try:
+        rows = connection.execute(
+            """
+            SELECT r.roomID, r.roomNumber, r.roomType, h.hotelName
+            """
+            + ROOM_FROM
+            + """
+            ORDER BY h.hotelID, r.roomNumber
+            """
+        ).fetchall()
+    finally:
+        connection.close()
+    options = []
+    for row in rows:
+        options.append(
+            {
+                "id": row["roomID"],
+                "label": _short_hotel(row["hotelName"])
+                + " "
+                + row["roomNumber"]
+                + " · "
+                + row["roomType"],
+            }
+        )
+    return options
+
+
+def _availability_where(extra_sql):
+    return (
+        """
+    WHERE r.roomType IN ('Sleeping', 'Suite')
+      AND r.roomStatus = 'Available'
+      AND r.sleepingCapacity >= ?
+      AND (? = 'All' OR h.hotelName = ?)
+    """
+        + OCCUPIED_SQL
+        + extra_sql
+    )
+
+
+def _availability_params(
+    guests, property_name, hotel_name, arrival, departure, exclude_assignment_id
+):
+    return (
+        guests,
+        property_name,
+        hotel_name,
+        departure,
+        arrival,
+        exclude_assignment_id,
+        exclude_assignment_id,
+        departure,
+        arrival,
+        arrival,
+        departure,
+    )
 
 
 def preview_rooms():
@@ -292,6 +449,9 @@ def _load_rooms(where_sql, params):
                 h.hotelName,
                 b.buildingName,
                 w.wingName,
+                w.nearPool,
+                w.nearGarage,
+                w.handicapAccess,
                 c.bedType
             """
             + ROOM_FROM
@@ -308,20 +468,60 @@ def _load_rooms(where_sql, params):
             ORDER BY roomID, bedSize
             """
         ).fetchall()
+        adjacency_rows = connection.execute(
+            """
+            SELECT
+                a.roomID1,
+                a.roomID2,
+                a.isMovableWall,
+                h1.hotelName AS hotel1,
+                r1.roomNumber AS number1,
+                h2.hotelName AS hotel2,
+                r2.roomNumber AS number2
+            FROM roomAdjacency AS a
+            JOIN RoomDetail AS r1 ON r1.roomID = a.roomID1
+            JOIN Wings AS w1 ON w1.wingID = r1.wingID
+            JOIN Building AS b1 ON b1.buildingID = w1.buildingID
+            JOIN Hotel AS h1 ON h1.hotelID = b1.hotelID
+            JOIN RoomDetail AS r2 ON r2.roomID = a.roomID2
+            JOIN Wings AS w2 ON w2.wingID = r2.wingID
+            JOIN Building AS b2 ON b2.buildingID = w2.buildingID
+            JOIN Hotel AS h2 ON h2.hotelID = b2.hotelID
+            """
+        ).fetchall()
     finally:
         connection.close()
 
     beds_by_room = {}
     for bed in bed_rows:
         beds_by_room.setdefault(bed["roomID"], []).append(bed)
+    neighbors = {}
+    for item in adjacency_rows:
+        left = _neighbor_text(item["hotel2"], item["number2"], item["isMovableWall"])
+        right = _neighbor_text(item["hotel1"], item["number1"], item["isMovableWall"])
+        neighbors.setdefault(item["roomID1"], []).append(left)
+        neighbors.setdefault(item["roomID2"], []).append(right)
 
     rooms = []
     for row in rows:
-        rooms.append(_room_record(row, beds_by_room.get(row["roomID"], [])))
+        rooms.append(
+            _room_record(
+                row,
+                beds_by_room.get(row["roomID"], []),
+                neighbors.get(row["roomID"], []),
+            )
+        )
     return rooms
 
 
-def _room_record(row, bed_rows):
+def _neighbor_text(hotel_name, room_number, movable):
+    label = _short_hotel(hotel_name) + " " + room_number
+    if movable:
+        return label + " (movable wall)"
+    return label
+
+
+def _room_record(row, bed_rows, neighbors=None):
     """Turn one SQL row into the field names the templates already use."""
     label = _display_label(row["roomType"], bed_rows)
     property_name = _short_hotel(row["hotelName"])
@@ -349,6 +549,14 @@ def _room_record(row, bed_rows):
         "smoking": row["smokingStatus"],
         "bathroom": _bathroom_text(row["hasBath"], row["hasToilet"]),
         "image": data.room_photo(property_name, label),
+        "near_pool": "Near the pool" if row["nearPool"] else "Not near the pool",
+        "near_garage": "Near the garage" if row["nearGarage"] else "Not near the garage",
+        "accessible": (
+            "Wing has step-free access"
+            if row["handicapAccess"]
+            else "Wing is not marked step-free"
+        ),
+        "adjacencies": neighbors or [],
     }
 
 

@@ -21,6 +21,12 @@
         <input name="q" placeholder="Search guests..." aria-label="Search guests">
       </label>
     </form>
+    {% if staff_user %}
+    <form method="post" action="{{ url_for('staff_logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="sign-out" type="submit">Sign out</button>
+    </form>
+    {% endif %}
     <i>LR</i>
   </div>
 </header>

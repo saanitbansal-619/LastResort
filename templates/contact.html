@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import submit %}
+{% from "partials/macros.html" import submit, csrf with context %}
 {% block content %}
 <section class="hero hero-inner" style="background-image: linear-gradient(180deg,rgba(20,25,19,.2),rgba(20,25,19,.62)),url('{{ media(photos.tahoe_alt) }}');">
   <div class="hero-content">
@@ -23,14 +23,15 @@
       <p>General inquiries<br>Reservation assistance</p>
     </div>
   </div>
-  <p>This is a read-only demonstration. Submitting the form does not transmit or store a message.</p>
+  <p>This message is not saved. There is no contact table, and guest-message records are only for a front-desk note about a stay.</p>
   </div>
   {% if sent %}
-  {% with title="No message was saved.", message="This read-only demonstration did not transmit or store your details." %}
+  {% with label="Message not saved", title="No message was saved.", message="There is no contact record for this form. Nothing was written to the database." %}
   {% include "partials/confirmation.html" %}
   {% endwith %}
   {% else %}
   <form class="form-grid" method="post" action="{{ url_for('contact') }}">
+    {{ csrf() }}
     <label class="field">
       <span>Destination</span>
       <select name="destination">

@@ -214,6 +214,7 @@ def reservation_detail(reservation_id):
     detail["sleeping"] = _fetch_dicts(
         """
         SELECT
+            pref.preferenceSID AS preference_id,
             pref.checkInDate AS check_in,
             pref.checkOutDate AS check_out,
             pref.guestsNum AS guests,
@@ -232,6 +233,7 @@ def reservation_detail(reservation_id):
     detail["meetings"] = _fetch_dicts(
         """
         SELECT
+            pref.preferenceMID AS preference_id,
             pref.date AS meeting_date,
             pref.guestNum AS guests,
             pref.usageTime AS usage_time,
@@ -244,7 +246,38 @@ def reservation_detail(reservation_id):
         """,
         (reservation_id,),
     )
+    detail["assignments"] = _fetch_dicts(
+        """
+        SELECT
+            assigned.assignmentID AS assignment_id,
+            assigned.reservationPreferenceID AS preference_id,
+            assigned.roomID AS room_id,
+            room.roomNumber AS room_number,
+            h.hotelName AS hotel_name,
+            CASE
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM Stay AS stay
+                    WHERE stay.assignmentID = assigned.assignmentID
+                ) THEN 1
+                ELSE 0
+            END AS has_stay
+        FROM RoomAssignment AS assigned
+        JOIN ReservationPreference AS rp
+          ON rp.reservationPreferenceID = assigned.reservationPreferenceID
+        JOIN RoomDetail AS room ON room.roomID = assigned.roomID
+        JOIN Wings AS w ON w.wingID = room.wingID
+        JOIN Building AS b ON b.buildingID = w.buildingID
+        JOIN Hotel AS h ON h.hotelID = b.hotelID
+        WHERE rp.reservationID = ?
+        ORDER BY assigned.assignmentID
+        """,
+        (reservation_id,),
+    )
     for row in detail["sleeping"]:
+        row["bed_type_value"] = row["bed_type"] or ""
+        row["proximity_value"] = row["proximity"] or ""
+        row["location_value"] = row["location"] or ""
         row["bed_type"] = row["bed_type"] or "—"
         row["proximity"] = row["proximity"] or "—"
         row["location"] = row["location"] or "—"
@@ -312,6 +345,72 @@ def search_stays(query, guest_id=None):
     return stays
 
 
+def guest_options():
+    """Names for staff dropdowns. Email addresses are not included."""
+    rows = _fetch(
+        """
+        SELECT guestID, guestFirstName, guestLastName
+        FROM guest
+        ORDER BY guestLastName, guestFirstName, guestID
+        """
+    )
+    return [
+        {
+            "id": row["guestID"],
+            "name": row["guestFirstName"] + " " + row["guestLastName"],
+        }
+        for row in rows
+    ]
+
+
+def organization_options():
+    rows = _fetch(
+        """
+        SELECT organizationID, organizationName
+        FROM organization
+        ORDER BY organizationName
+        """
+    )
+    return [
+        {"id": row["organizationID"], "name": row["organizationName"]}
+        for row in rows
+    ]
+
+
+def undelivered_messages():
+    """Operational queue for delivery actions. The report query is separate."""
+    rows = _fetch(
+        """
+        SELECT
+            m.messageID,
+            m.hotelID,
+            m.intendedRecipient,
+            m.senderName,
+            m.matchedStayID,
+            m.receivedAt,
+            h.hotelName
+        FROM GuestMessage AS m
+        JOIN Hotel AS h ON h.hotelID = m.hotelID
+        WHERE m.deliveredAt IS NULL
+        ORDER BY m.receivedAt, m.messageID
+        """
+    )
+    messages = []
+    for row in rows:
+        messages.append(
+            {
+                "id": row["messageID"],
+                "hotel_id": row["hotelID"],
+                "hotel": _property(row["hotelName"]),
+                "recipient": row["intendedRecipient"],
+                "sender": row["senderName"],
+                "stay_id": row["matchedStayID"],
+                "received": row["receivedAt"],
+            }
+        )
+    return messages
+
+
 def directory():
     """Supplied opt-in directory for 3 October 2026 at 17:00."""
     return report_data.run(14)
@@ -354,7 +453,7 @@ def _pattern(query):
     return "%" + cleaned + "%"
 
 
-def _fetch(sql, params):
+def _fetch(sql, params=()):
     connection = db.get_connection()
     try:
         return connection.execute(sql, params).fetchall()

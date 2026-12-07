@@ -1,0 +1,23 @@
+{% from "partials/macros.html" import csrf with context %}
+<details class="room-more">
+  <summary>Wing, adjacency, and status</summary>
+  <p>{{ room.near_pool }} · {{ room.near_garage }} · {{ room.accessible }}</p>
+  {% if room.adjacencies %}
+  <p>Adjacent: {{ room.adjacencies|join(", ") }}</p>
+  {% else %}
+  <p>No adjacent room is recorded.</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('update_room_status', room_id=room.id) }}">
+    {{ csrf() }}
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <label class="field">
+      <span>Recorded status</span>
+      <select name="room_status">
+        <option value="Available" {% if room.status == 'Available' %}selected{% endif %}>Available</option>
+        <option value="Under Repair" {% if room.status == 'Under Repair' %}selected{% endif %}>Under Repair</option>
+        <option value="Renovation" {% if room.status == 'Renovation' %}selected{% endif %}>Renovation</option>
+      </select>
+    </label>
+    <button class="btn btn-dark" type="submit">Update status</button>
+  </form>
+</details>

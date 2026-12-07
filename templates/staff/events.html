@@ -1,5 +1,5 @@
 {% extends "staff_base.html" %}
-{% from "partials/macros.html" import icon, badge %}
+{% from "partials/macros.html" import icon, badge, csrf, submit with context %}
 {% block staff_content %}
 <div class="staff-content">
   <div class="staff-heading">
@@ -17,6 +17,49 @@
   </div>
 
   {% if tab == 'overview' %}
+  <details class="staff-action">
+    <summary>Create an event</summary>
+    <form method="post" action="{{ url_for('create_event') }}">
+      {{ csrf() }}
+      <label class="field"><span>Event name</span><input name="event_name" value="{{ kept.get('event_name', '') }}" required></label>
+      <label class="field">
+        <span>Type</span>
+        <select name="event_type">
+          {% for name in options.event_types %}
+          <option {% if kept.get('event_type') == name %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field"><span>Starts</span><input type="datetime-local" name="start" value="{{ kept.get('start', '') }}" required></label>
+      <label class="field"><span>Ends</span><input type="datetime-local" name="end" value="{{ kept.get('end', '') }}" required></label>
+      <label class="field"><span>Estimated attendance</span><input name="estimated_attendance" value="{{ kept.get('estimated_attendance', '') }}" inputmode="numeric" required></label>
+      <label class="field"><span>Estimated hotel guests</span><input name="estimated_hotel_guests" value="{{ kept.get('estimated_hotel_guests', '') }}" inputmode="numeric" required></label>
+      <label class="field">
+        <span>Host</span>
+        <select name="host_kind">
+          <option value="guest" {% if kept.get('host_kind', 'guest') == 'guest' %}selected{% endif %}>Guest</option>
+          <option value="organization" {% if kept.get('host_kind') == 'organization' %}selected{% endif %}>Organization</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Host guest</span>
+        <select name="host_guest_id">
+          {% for guest in guests %}
+          <option value="{{ guest.id }}">{{ guest.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>Host organization</span>
+        <select name="host_organization_id">
+          {% for org in organizations %}
+          <option value="{{ org.id }}">{{ org.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {{ submit("Create event") }}
+    </form>
+  </details>
   <div class="events-layout">
     <section class="panel event-list">
       <div class="panel-head">
@@ -77,6 +120,19 @@
         <span>Venue booking</span>
         <h3>{{ booking.venue }}</h3>
         <p>{{ booking.date }} · {{ booking.slot }} · capacity {{ booking.capacity }} · {{ badge(booking.status) }}</p>
+        <form method="post" action="{{ url_for('update_booking_status', booking_id=booking.id) }}">
+          {{ csrf() }}
+          <input type="hidden" name="event_id" value="{{ event.id }}">
+          <label class="field">
+            <span>Booking status</span>
+            <select name="booking_status">
+              {% for name in options.booking_statuses %}
+              <option {% if booking.status == name %}selected{% endif %}>{{ name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="btn btn-dark" type="submit">Update booking</button>
+        </form>
       </div>
       {% endfor %}
       {% else %}
@@ -95,6 +151,82 @@
         </div>
         <small>Registered {{ event.registered }} &nbsp;&nbsp; Checked in {{ event.checked_in }} &nbsp;&nbsp; Cancelled {{ event.cancelled }}</small>
       </div>
+      <details class="staff-action">
+        <summary>Update this event</summary>
+        <form method="post" action="{{ url_for('update_event', event_id=event.id) }}">
+          {{ csrf() }}
+          <label class="field"><span>Event name</span><input name="event_name" value="{{ event.name }}" required></label>
+          <label class="field">
+            <span>Type</span>
+            <select name="event_type">
+              {% for name in options.event_types %}
+              <option {% if event.type == name %}selected{% endif %}>{{ name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field"><span>Starts</span><input type="datetime-local" name="start" value="{{ event.start[:16]|replace(' ', 'T') }}" required></label>
+          <label class="field"><span>Ends</span><input type="datetime-local" name="end" value="{{ event.end[:16]|replace(' ', 'T') }}" required></label>
+          <label class="field"><span>Estimated attendance</span><input name="estimated_attendance" value="{{ event.attendance }}" inputmode="numeric" required></label>
+          <label class="field"><span>Estimated hotel guests</span><input name="estimated_hotel_guests" value="{{ event.hotel_guests }}" inputmode="numeric" required></label>
+          <label class="field">
+            <span>Host</span>
+            <select name="host_kind">
+              <option value="guest">Guest</option>
+              <option value="organization">Organization</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Host guest</span>
+            <select name="host_guest_id">
+              {% for guest in guests %}
+              <option value="{{ guest.id }}">{{ guest.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field">
+            <span>Host organization</span>
+            <select name="host_organization_id">
+              {% for org in organizations %}
+              <option value="{{ org.id }}">{{ org.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          {{ submit("Save event") }}
+        </form>
+      </details>
+      <details class="staff-action">
+        <summary>Book a facility</summary>
+        <form method="post" action="{{ url_for('book_facility') }}">
+          {{ csrf() }}
+          <input type="hidden" name="event_id" value="{{ event.id }}">
+          <label class="field">
+            <span>Facility</span>
+            <select name="room_id" required>
+              {% for facility in facilities if facility.status == 'Available' %}
+              <option value="{{ facility.id }}">{{ facility.property }} {{ facility.name }} · {{ facility.capacity }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field">
+            <span>Time slot</span>
+            <select name="time_slot_id" required>
+              {% for slot in slots %}
+              <option value="{{ slot.id }}">{{ slot.name }} · {{ slot.start }}–{{ slot.end }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field"><span>Date</span><input type="date" name="booking_date" required></label>
+          <label class="field">
+            <span>Status</span>
+            <select name="booking_status">
+              {% for name in options.booking_statuses %}
+              <option>{{ name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          {{ submit("Save booking") }}
+        </form>
+      </details>
     </section>
     {% endif %}
   </div>
@@ -161,6 +293,67 @@
       </table>
     </div>
     {% if not events %}<p class="panel-note">No events are recorded.</p>{% endif %}
+    {% if event %}
+    <details class="staff-action">
+      <summary>Register an attendee for {{ event.name }}</summary>
+      <form method="post" action="{{ url_for('add_attendee') }}">
+        {{ csrf() }}
+        <input type="hidden" name="event_id" value="{{ event.id }}">
+        <label class="field">
+          <span>Guest</span>
+          <select name="guest_id" required>
+            {% for guest in guests %}
+            <option value="{{ guest.id }}">{{ guest.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>Status</span>
+          <select name="attendance_status">
+            {% for name in options.attendance_statuses %}
+            <option {% if name == 'Registered' %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field"><span>Check-in time, if checked in</span><input type="datetime-local" name="check_in_time"></label>
+        {{ submit("Add attendee") }}
+      </form>
+    </details>
+    {% if attendees %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Guest</th>
+            <th>Status</th>
+            <th>Check-in</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for person in attendees %}
+          <tr>
+            <td>{{ person.name }}</td>
+            <td colspan="3">
+              <form method="post" action="{{ url_for('update_attendance', attendance_id=person.id) }}">
+                {{ csrf() }}
+                <input type="hidden" name="event_id" value="{{ event.id }}">
+                <select name="attendance_status">
+                  {% for name in options.attendance_statuses %}
+                  <option {% if person.status == name %}selected{% endif %}>{{ name }}</option>
+                  {% endfor %}
+                </select>
+                <input type="datetime-local" name="check_in_time" value="{{ person.check_in[:16]|replace(' ', 'T') if person.check_in else '' }}">
+                <button class="btn btn-dark" type="submit">Update</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+    {% endif %}
   </section>
   {% else %}
   <div class="tabs">
@@ -179,11 +372,89 @@
   <section class="panel">
     <div class="panel-head">
       <div>
-        <span>Staff only · no sign-in on this demo</span>
+        <span>Staff-entered records do not control locks</span>
         <h2>{% if view == 'cards' %}Access Cards{% else %}Access Log{% endif %}</h2>
       </div>
       <small>{% if view == 'cards' %}{{ cards|length }}{% else %}{{ logs|length }}{% endif %} records</small>
     </div>
+    <p class="panel-note">Cards and log rows are database records. Saving a row here does not operate a door lock or a card reader. The supplied card rows use the status already stored in the database. A log entry made with the form below is a staff-entered record; the log table itself has no column that distinguishes how a row was created.</p>
+    {% if view == 'cards' %}
+    <details class="staff-action">
+      <summary>Issue a card</summary>
+      <form method="post" action="{{ url_for('issue_access_card') }}">
+        {{ csrf() }}
+        <label class="field">
+          <span>Guest</span>
+          <select name="guest_id" required>
+            {% for guest in guests %}
+            <option value="{{ guest.id }}">{{ guest.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>Status</span>
+          <select name="card_status">
+            {% for name in options.card_statuses %}
+            <option>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field"><span>Issued</span><input type="date" name="issue_date" required></label>
+        <label class="field"><span>Expires</span><input type="date" name="expiration_date" required></label>
+        {{ submit("Issue card") }}
+      </form>
+    </details>
+    <details class="staff-action">
+      <summary>Update a card</summary>
+      <form method="post" action="{{ url_for('update_access_card') }}">
+        {{ csrf() }}
+        <label class="field"><span>Card ID</span><input name="card_id" inputmode="numeric" required></label>
+        <label class="field">
+          <span>Status</span>
+          <select name="card_status">
+            {% for name in options.card_statuses %}
+            <option>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field"><span>Expires</span><input type="date" name="expiration_date" required></label>
+        {{ submit("Update card") }}
+      </form>
+    </details>
+    {% else %}
+    <details class="staff-action">
+      <summary>Record a staff-entered access attempt</summary>
+      <form method="post" action="{{ url_for('record_access_attempt') }}">
+        {{ csrf() }}
+        <label class="field"><span>Card ID</span><input name="card_id" inputmode="numeric" required></label>
+        <label class="field">
+          <span>Room</span>
+          <select name="room_id" required>
+            {% for room in room_options %}
+            <option value="{{ room.id }}">{{ room.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>Direction</span>
+          <select name="direction">
+            {% for name in options.access_directions %}
+            <option>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>Result</span>
+          <select name="granted">
+            <option value="1">Granted</option>
+            <option value="0">Denied</option>
+          </select>
+        </label>
+        <label class="field"><span>Time</span><input type="datetime-local" name="access_time" required></label>
+        {{ submit("Save staff-entered record") }}
+      </form>
+    </details>
+    {% endif %}
     <div class="table-wrap">
       <table>
         {% if view == 'cards' %}

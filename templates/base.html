@@ -10,13 +10,10 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  {#
-    Sample records are passed in from app.py. They are not loaded from a database.
-    Reservation, payment, and inquiry forms are not saved.
-  #}
   {% block body %}
   {% include "partials/header.html" %}
   <main>
+    {% include "partials/flashes.html" %}
     {% block content %}{% endblock %}
   </main>
   {% include "partials/footer.html" %}

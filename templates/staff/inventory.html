@@ -1,5 +1,5 @@
 {% extends "staff_base.html" %}
-{% from "partials/macros.html" import badge, option %}
+{% from "partials/macros.html" import badge, option, csrf with context %}
 {% block staff_content %}
 <div class="staff-content">
   <div class="staff-heading">
@@ -82,6 +82,11 @@
             <td>${{ room.rate }}</td>
             <td>{{ badge(room.status) }}</td>
           </tr>
+          <tr>
+            <td colspan="8">
+              {% include "partials/room_facts.html" %}
+            </td>
+          </tr>
           {% endfor %}
         </tbody>
       </table>
@@ -109,6 +114,13 @@
             <td>{{ facility.capacity }}</td>
             <td>${{ facility.rate }}</td>
             <td>{{ badge(facility.status) }}</td>
+          </tr>
+          <tr>
+            <td colspan="6">
+              {% with room=facility %}
+              {% include "partials/room_facts.html" %}
+              {% endwith %}
+            </td>
           </tr>
           {% endfor %}
         </tbody>

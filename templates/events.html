@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import submit %}
+{% from "partials/macros.html" import submit, csrf with context %}
 {% block content %}
 <section class="hero hero-inner" style="background-image: linear-gradient(180deg,rgba(20,25,19,.2),rgba(20,25,19,.62)),url('{{ media(photos.events) }}');">
   <div class="hero-content">
@@ -48,14 +48,15 @@
       <div class="eyebrow">Begin planning</div>
       <h2>A Remarkable Day<br>Starts With a <i>Conversation.</i></h2>
     </div>
-    <p>This is a read-only demonstration. Submitting the form does not transmit or store an inquiry.</p>
+    <p>This inquiry is not saved. There is no table for an unconfirmed event inquiry, and submitting the form does not create an event or a facility booking.</p>
   </div>
   {% if sent %}
-  {% with title="No inquiry was saved.", message="This read-only demonstration did not transmit or store your information." %}
+  {% with label="Inquiry not saved", title="No inquiry was saved.", message="The database has no destination for this form. No event or booking was created." %}
   {% include "partials/confirmation.html" %}
   {% endwith %}
   {% else %}
   <form class="form-grid" method="post" action="{{ url_for('events') }}">
+    {{ csrf() }}
     <label class="field">
       <span>Event type</span>
       <select name="event_type">

@@ -30,6 +30,10 @@
 <span class="status {{ label|status_class }}">{{ label }}</span>
 {%- endmacro %}
 
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
 {% macro option(value, current, label=None) -%}
 <option value="{{ value }}" {% if value == current %}selected{% endif %}>{{ label if label is not none else value }}</option>
 {%- endmacro %}

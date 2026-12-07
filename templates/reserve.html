@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import submit, option %}
+{% from "partials/macros.html" import submit, option, csrf with context %}
 {% block content %}
 <section class="hero hero-inner" style="background-image: linear-gradient(180deg,rgba(20,25,19,.2),rgba(20,25,19,.62)),url('{{ media(photos.tahoe) }}');">
   <div class="hero-content">
@@ -78,14 +78,16 @@
         <div class="eyebrow">Personal assistance</div>
         <h2>Tell Us About<br>Your <i>Stay.</i></h2>
       </div>
-      <p>This is a read-only demonstration. Submitting the form does not create a reservation or store personal information.</p>
+      <p>Search the dates, choose an available room, and confirm. The reservation is saved and the room is held for those dates. A stay and a payment are not created. Free-text notes are not stored, because the database has no column for them. Location and proximity choices are saved.</p>
     </div>
-    {% if sent %}
-    {% with title="No reservation was saved.", message="This read-only demonstration did not transmit or store your information, and it did not hold a room." %}
+    {% if receipt %}
+    {% with label="Reservation saved", title="Reservation " ~ receipt.reservation_id, message=receipt.guest_name ~ " · " ~ receipt.property ~ " room " ~ receipt.room_number ~ " · " ~ receipt.check_in ~ " to " ~ receipt.check_out ~ ". This reservation is in the staff register. Refreshing this page does not create another one." %}
     {% include "partials/confirmation.html" %}
     {% endwith %}
+    <p class="panel-note"><a href="{{ url_for('reserve', clear=1) }}">Make another reservation</a></p>
     {% else %}
     <form class="form-grid" method="post" action="{{ url_for('reserve') }}">
+      {{ csrf() }}
       {% if searched %}
       <input type="hidden" name="searched" value="1">
       <input type="hidden" name="property" value="{{ search.property }}">
@@ -96,34 +98,52 @@
       {% endif %}
       <label class="field">
         <span>First name</span>
-        <input name="first_name" required>
+        <input name="first_name" value="{{ kept.get('first_name', '') }}" required>
       </label>
       <label class="field">
         <span>Last name</span>
-        <input name="last_name" required>
+        <input name="last_name" value="{{ kept.get('last_name', '') }}" required>
       </label>
       <label class="field">
         <span>Email</span>
-        <input type="email" name="email" required>
+        <input type="email" name="email" value="{{ kept.get('email', '') }}" required>
       </label>
       <label class="field">
         <span>Phone</span>
-        <input name="phone">
+        <input name="phone" value="{{ kept.get('phone', '') }}" required>
       </label>
       <label class="field">
-        <span>Preferred room</span>
-        <select name="preferred_room">
-          <option value="">No specific room</option>
+        <span>Room</span>
+        <select name="room_id" required>
+          <option value="">Select a room from the search</option>
           {% for room in rooms %}
-          <option>{{ room.property }} {{ room.type }} {{ room.number }}</option>
+          <option value="{{ room.id }}" {% if kept.get('room_id') == room.id|string %}selected{% endif %}>{{ room.property }} {{ room.type }} {{ room.number }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>Location preference</span>
+        <select name="location_pref">
+          <option value="">No preference</option>
+          {% for name in location_prefs %}
+          <option value="{{ name }}" {% if kept.get('location_pref', '') == name %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>Proximity preference</span>
+        <select name="proximity_pref">
+          <option value="">No preference</option>
+          {% for name in proximity_prefs %}
+          <option value="{{ name }}" {% if kept.get('proximity_pref', '') == name %}selected{% endif %}>{{ name }}</option>
           {% endfor %}
         </select>
       </label>
       <label class="field">
         <span>Special requests</span>
-        <textarea name="requests" rows="4"></textarea>
+        <textarea name="requests" rows="4" placeholder="Not saved. The database has no request-note column.">{{ kept.get('requests', '') }}</textarea>
       </label>
-      {{ submit("Submit inquiry") }}
+      {{ submit("Confirm reservation") }}
     </form>
     {% endif %}
   </div>

@@ -120,10 +120,64 @@ def invoice_detail(invoice_id):
     detail["tax_rate"] = rows[0]["taxRate"]
     detail["contact"] = rows[0]["guestFirstName"] + " " + rows[0]["guestLastName"]
     detail["lines"] = _lines(invoice_id)
-    detail["billed"] = _money(_sum_lines(detail["lines"], "with_tax"))
-    detail["paid"] = _money(_payment_total(invoice_id))
-    detail["balance"] = _money(_sum_lines(detail["lines"], "with_tax") - _payment_total(invoice_id))
+    billed = _sum_lines(detail["lines"], "with_tax")
+    paid = _payment_total(invoice_id)
+    detail["billed"] = _money(billed)
+    detail["paid"] = _money(paid)
+    detail["balance_amount"] = round(billed - paid, 2)
+    detail["balance"] = _money(detail["balance_amount"])
     return detail
+
+
+def issued_invoices():
+    """Issued invoices and the remaining balance, for the payment form."""
+    rows = _fetch(
+        """
+        SELECT
+            i.invoiceID,
+            i.accountID,
+            ROUND(
+                COALESCE(
+                    SUM(
+                        c.quantity * c.unitPrice * a.splitPercent / 100.0
+                        * (1 + i.taxRate * s.isTaxable)
+                    ),
+                    0
+                ),
+                2
+            ) AS billed,
+            (
+                SELECT ROUND(COALESCE(SUM(p.amount), 0), 2)
+                FROM PaymentEntry AS p
+                WHERE p.invoiceID = i.invoiceID
+            ) AS paid
+        FROM Invoice AS i
+        LEFT JOIN AllocationEntry AS a ON a.invoiceID = i.invoiceID
+        LEFT JOIN Charge AS c ON c.chargeID = a.chargeID
+        LEFT JOIN Service AS s ON s.serviceID = c.serviceID
+        WHERE i.status = 'Issued'
+        GROUP BY i.invoiceID
+        ORDER BY i.invoiceID
+        """
+    )
+    invoices = []
+    for row in rows:
+        balance = round(float(row["billed"] or 0) - float(row["paid"] or 0), 2)
+        invoices.append(
+            {
+                "id": row["invoiceID"],
+                "account_id": row["accountID"],
+                "balance": balance,
+                "label": "Invoice "
+                + str(row["invoiceID"])
+                + " · account "
+                + str(row["accountID"])
+                + " · $"
+                + f"{balance:,.2f}"
+                + " remaining",
+            }
+        )
+    return invoices
 
 
 def payments(query):
